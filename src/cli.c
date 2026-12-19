@@ -23,9 +23,10 @@ static const struct command_help commands[] = {
      "  -p, --priority N  Non-negative integer (default 100).\n"
      "  -t, --tag TAG     Repeat or separate tags with commas or spaces.\n"
      "  --                End options before a title starting with '-'.\n"},
-    {"ls", " [-c | -a] [-t TAG]... [--ids]", "List open tasks by priority, newest first on ties.",
+    {"ls", " [-c | -a] [-t TAG]... [--ids | --json]", "List open tasks by priority, newest first on ties.",
      "  -c, --closed      List closed tasks only.\n"
      "  -a, --all         List both open and closed tasks.\n"
+     "      --json        Print task summaries as a JSON array.\n"
      "      --ids         Print one full HUID per line.\n"
      "      --completion  Use alone to list all tasks as HUID, tab and title.\n"
      "  -t, --tag TAG     Match an exact, case-sensitive tag. Repeat to require all.\n"},
@@ -187,9 +188,14 @@ static int run_list(int argc, char **argv)
             options.filter = ALL_TASKS;
         else if ((!strcmp(arg, "-c") || !strcmp(arg, "--closed")) && options.filter != ALL_TASKS)
             options.filter = CLOSED_ONLY;
-        else if (!strcmp(arg, "--ids"))
-            options.format = LIST_IDS;
-        else if (!strcmp(arg, "-t") || !strcmp(arg, "--tag")) {
+        else if (!strcmp(arg, "--ids") || !strcmp(arg, "--json")) {
+            int json = !strcmp(arg, "--json");
+            if (options.format == (json ? LIST_IDS : LIST_JSON))
+                return usage_error("ls", "Use --ids or --json separately.");
+            options.format = json ? LIST_JSON : LIST_IDS;
+        } else if (!strcmp(arg, "--completion")) {
+            return usage_error("ls", "Use --completion alone.");
+        } else if (!strcmp(arg, "-t") || !strcmp(arg, "--tag")) {
             if (++i == argc || !*argv[i])
                 return usage_error("ls", "Expected TAG after -t or --tag.");
             options.tags[options.tag_count++] = argv[i];

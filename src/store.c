@@ -445,8 +445,14 @@ int store_list(struct list_options options)
     closedir(dir);
     if (count > 1)
         qsort(tasks, count, sizeof *tasks, compare_tasks);
+    if (options.format == LIST_JSON)
+        putchar('[');
     for (size_t i = 0; i < count; ++i) {
-        if (options.format == LIST_IDS)
+        if (options.format == LIST_JSON) {
+            if (i)
+                putchar(',');
+            print_json_task(depth, &tasks[i]);
+        } else if (options.format == LIST_IDS)
             puts(tasks[i].id);
         else if (options.format == LIST_COMPLETION)
             print_completion(&tasks[i]);
@@ -454,6 +460,8 @@ int store_list(struct list_options options)
             print_task(depth, &tasks[i]);
         task_free(&tasks[i]);
     }
+    if (options.format == LIST_JSON)
+        puts("]");
     free(tasks);
     return result;
 }

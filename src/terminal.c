@@ -91,3 +91,64 @@ void print_completion(const struct task *task)
         putchar(*p < 32 || *p == 127 ? ' ' : *p);
     putchar('\n');
 }
+
+// Reject overlong encodings, surrogates and values above U+10FFFF.
+static size_t utf8_sequence(const unsigned char *p, size_t remaining)
+{
+    if (*p < 0xc2 || *p > 0xf4)
+        return 0;
+    size_t n = *p < 0xe0 ? 2 : *p < 0xf0 ? 3 : 4;
+    if (remaining < n)
+        return 0;
+    for (size_t i = 1; i < n; ++i)
+        if ((p[i] & 0xc0) != 0x80)
+            return 0;
+    if ((*p == 0xe0 && p[1] < 0xa0) || (*p == 0xed && p[1] >= 0xa0) ||
+        (*p == 0xf0 && p[1] < 0x90) || (*p == 0xf4 && p[1] >= 0x90))
+        return 0;
+    return n;
+}
+
+static void json_string(const char *text, size_t length)
+{
+    putchar('"');
+    for (size_t i = 0; i < length; ++i) {
+        unsigned char c = text[i];
+        if (c >= 128) {
+            size_t n = utf8_sequence((const unsigned char *)text + i, length - i);
+            if (n) {
+                fwrite(text + i, 1, n, stdout);
+                i += n - 1;
+            } else {
+                fputs("\\ufffd", stdout);
+            }
+        } else if (c < 32)
+            printf("\\u%04x", (unsigned)c);
+        else {
+            if (c == '"' || c == '\\')
+                putchar('\\');
+            putchar(c);
+        }
+    }
+    putchar('"');
+}
+
+void print_json_task(size_t depth, const struct task *task)
+{
+    printf("{\"id\":\"%s\",\"title\":", task->id);
+    json_string(task->title, strlen(task->title));
+    printf(",\"status\":\"%s\",\"priority\":\"%s\",\"path\":\"",
+           task->status == STATUS_OPEN ? "OPEN" : "CLOSED", task->priority);
+    task_path(stdout, depth, task->id);
+    fputs("\",\"tags\":[", stdout);
+    const char *cursor = task->tags, *tag;
+    size_t length;
+    int first = 1;
+    while ((tag = task_next_tag(&cursor, &length))) {
+        if (!first)
+            putchar(',');
+        json_string(tag, length);
+        first = 0;
+    }
+    fputs("]}", stdout);
+}

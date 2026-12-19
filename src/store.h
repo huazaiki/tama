@@ -14,7 +14,7 @@ enum filter { OPEN_ONLY, CLOSED_ONLY, ALL_TASKS };
 struct list_options {
     enum filter filter;
     int tag_count;
-    enum { LIST_ROWS, LIST_IDS, LIST_COMPLETION } format;
+    enum { LIST_ROWS, LIST_IDS, LIST_JSON, LIST_COMPLETION } format;
     char **tags;
 };
 int store_list(struct list_options options);
