@@ -1,0 +1,58 @@
+#!/bin/sh
+set -eu
+command -v zsh >/dev/null || exit 0
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export FPATH="$PWD/completions:$(zsh -fc 'print -r -- "$FPATH"')"
+ln -s "$1" "$tmp/tama"
+export PATH="$tmp:$PATH" HOME="$tmp" TERM=dumb
+cd "$tmp"
+mkdir -p tasks/20260101-000001 sub
+title='中文 task: * $(touch BAD)'
+printf '# %s\n\n- STATUS: OPEN\n- PRIORITY: 100\n- TAGS:\n\n' "$title" >tasks/20260101-000001/TASK.md
+mkdir tasks/20260201-000001
+sed 's/STATUS: OPEN/STATUS: CLOSED/' tasks/20260101-000001/TASK.md >tasks/20260201-000001/TASK.md
+cp -R tasks before
+export title
+cd sub
+zsh -f <<'ZSH'
+set -e
+zmodload zsh/zpty
+zpty -b shell zsh -fi
+read_buffer() {
+    local chunk
+    integer attempt
+    result=''
+    for (( attempt=0; attempt<500; attempt++ )); do
+        if zpty -r shell chunk; then
+            result+=$chunk
+            [[ $result == *'<tama '*'>'* ]] && return 0
+        else
+            sleep 0.02
+        fi
+    done
+    print -ru2 -- "$result"
+    return 1
+}
+zpty -w shell 'autoload -Uz compinit; compinit -D -u; dump() { print -r -- "<$BUFFER>" }; zle -N dump; bindkey "^X" dump; PS1=READY'
+# List matches, then inspect the editing buffer without accepting the line.
+zpty -wn shell $'tama show \x04\x18'
+read_buffer
+for id in 20260101-000001 20260201-000001; do
+    [[ $result == *"$id  $title"* ]] || { print -r -- "$result"; exit 1; }
+done
+zpty -wn shell $'\x15'
+for verb in show edit open close; do
+    zpty -wn shell "tama $verb 202601"$'\t\x18'
+    read_buffer
+    [[ $result == *"<tama $verb 20260101-000001 >"* ]] || { print -r -- "$result"; exit 1; }
+    zpty -wn shell $'\x15'
+done
+# An empty nearer store must hide the parent tasks.
+mkdir tasks
+zpty -wn shell $'tama show 202601\t\x18'
+read_buffer
+[[ $result == *'<tama show 202601>'* ]]
+ZSH
+test ! -e BAD
+diff -r ../before ../tasks
