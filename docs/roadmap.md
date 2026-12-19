@@ -1,5 +1,11 @@
 # tama 开发路线图
 
+## v0.2.0（尚未发布）
+
+`show`、`edit`、`open` 和 `close` 支持当前任务库内的任务目录或文档路径。`ls -t` 按标签精确筛选，重复指定时要求全部匹配。`new --id` 和 `ls --ids` 只输出完整 HUID。源码包附带 Bash、Zsh 和 Fish 的任务补全脚本及[启用说明](../README.md#shell-completion)。
+
+macOS 和 Linux 均通过 `make check` 和 `make dist-check`。Linux 已实测三种 Shell 的补全，macOS 已实测 Bash 和 Zsh。
+
 ## v0.1.1（尚未发布）
 
 本版区分写入失败与操作完成后的反馈失败，保护只读任务文档，并为任务属性错误提供更精确的诊断。新增 `make check`、版本化源码包、SHA-256 校验文件和 `make dist-check`。
