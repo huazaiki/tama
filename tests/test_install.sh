@@ -10,7 +10,7 @@ export HOME="$PWD/home"
 mkdir "$HOME"
 echo original >"$HOME/.profile"
 make -C "$root" install >log
-"$HOME/.local/bin/tama" --version | grep -qx 'tama 0.3.0'
+"$HOME/.local/bin/tama" --version | grep -qx 'tama 1.0.0'
 grep -F PATH log >/dev/null
 grep -qx original "$HOME/.profile"
 prefix="$(pwd -P)/custom prefix"
@@ -34,11 +34,11 @@ grep -qx unrelated "$exe"
 unlink "$exe"
 install_tama
 grep -Fx "executable=$exe" "$manifest" >/dev/null
-grep -Fx version=0.3.0 "$manifest" >/dev/null
+grep -Fx version=1.0.0 "$manifest" >/dev/null
 sed 's/^version=.*/version=0.1.0/' "$manifest" >old
 cp old "$manifest"
 PATH="$prefix/bin/:$PATH" install_tama
-grep -Fx version=0.3.0 "$manifest" >/dev/null
+grep -Fx version=1.0.0 "$manifest" >/dev/null
 if grep -F PATH log; then exit 1; fi
 cmp "$root/build/tama" "$exe"
 "$root/build/installer" "$prefix" "$tama" >/dev/null

@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 
 #define TAMA_SUFFIX "/bin/tama"
-#define TAMA_VERSION "0.3.0"
+#define TAMA_VERSION "1.0.0"
 
 struct installation {
     char executable[PATH_MAX];

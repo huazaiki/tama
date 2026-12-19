@@ -46,10 +46,10 @@ Python 3，但运行 tama 本身不需要 Python。测试使用临时目录和 `
 
 ## 源码发布包
 
-运行 `make dist` 会生成 `build/tama-0.3.0.tar.gz` 及其旁边的 `.sha256` 文件。
+运行 `make dist` 会生成 `build/tama-1.0.0.tar.gz` 及其旁边的 `.sha256` 文件。
 运行 `make dist-check` 可在不重新构建的情况下校验现有归档。该检查会验证
 校验和，拒绝包含 `build/` 目录的归档，并在临时目录中运行两套测试。
 
 如需校验其他位置中受信任的副本，请将校验和文件与该副本放在同一目录，然后
-运行 `make dist-check DIST_ARCHIVE=/path/to/tama-0.3.0.tar.gz`。该检查会执行
+运行 `make dist-check DIST_ARCHIVE=/path/to/tama-1.0.0.tar.gz`。该检查会执行
 归档中的代码。
