@@ -5,15 +5,19 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 mkdir .git
-"$tama" help >help 2>err
+"$tama" --help >help 2>err
 test ! -s err
-"$tama" --help >out
-cmp help out
+grep -Fq "Usage: tama" help
+grep -Fq -- "--help" help
+if grep -Eq "^[[:space:]]*help([[:space:]]|$)" help; then
+    exit 1
+fi
 for cmd in init new ls show edit open close uninstall; do
     grep -w "$cmd" help >/dev/null
     "$tama" "$cmd" -h >short 2>err
     test ! -s err
-    "$tama" "$cmd" --help >long
+    "$tama" "$cmd" --help >long 2>err
+    test ! -s err
     cmp long short
     grep -F "Usage: tama $cmd" long >/dev/null
 done
@@ -38,8 +42,17 @@ reject() {
 }
 reject 1 ls
 grep -F 'tama init' err >/dev/null
-reject 2 unknown
-grep -F unknown err >/dev/null
+reject_command() {
+    reject 2 "$@"
+    grep -Fq "Unknown command '$1'" err
+    grep -Fq 'tama --help' err
+}
+reject_command help
+reject_command help --help
+reject_command help new
+reject_command -h
+reject_command unknown
+reject_command unknown --help
 reject 2 init extra
 reject 2 show 123
 grep -F HUID err >/dev/null
@@ -49,6 +62,14 @@ test ! -e tasks
 "$tama" init >/dev/null
 path=$("$tama" new -- --help)
 grep -qx '# --help' "$path"
+cp -R tasks before
+"$tama" --help >out
+reject_command help
+reject_command unknown --help
+diff -r before tasks
+"$tama" ls >list
+"$tama" >out
+cmp list out
 status=0
 "$tama" --help >&- 2>err || status=$?
 test "$status" = 1

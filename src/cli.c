@@ -41,8 +41,7 @@ static const struct command_help commands[] = {
     {"open", " <HUID|PATH>", "Reopen a task.", task_help},
     {"close", " <HUID|PATH>", "Mark a task as closed.", task_help},
     {"uninstall", " [--yes]", "Remove this verified installation.",
-     "  --yes  Skip confirmation. Task stores are preserved.\n"},
-    {"help", "", "Show this help.", ""}
+     "  --yes  Skip confirmation. Task stores are preserved.\n"}
 };
 
 static int is_help(const char *arg)
@@ -65,14 +64,18 @@ static int usage_error(const char *name, const char *reason)
     return 2;
 }
 
+static int unknown_command(const char *name)
+{
+    print_error("Unknown command '%s'. Run tama --help.", name);
+    return 2;
+}
+
 static int help(const char *name)
 {
     if (name) {
         const struct command_help *cmd = lookup(name);
-        if (!cmd) {
-            print_error("Unknown command '%s'. Run tama help.", name);
-            return 2;
-        }
+        if (!cmd)
+            return unknown_command(name);
         printf("Usage: tama %s%s\n\n%s\n%s", name, cmd->arguments,
                cmd->description, cmd->details);
         if (!strcmp(name, "edit"))
@@ -226,7 +229,7 @@ int cli_run(int argc, char **argv)
     if (argc == 1)
         return run_list(0, NULL);
     const char *command = argv[1];
-    if (argc == 2 && (is_help(command) || !strcmp(command, "help")))
+    if (argc == 2 && !strcmp(command, "--help"))
         return help(NULL);
     if (argc == 3 && is_help(argv[2]))
         return help(command);
@@ -262,10 +265,8 @@ int cli_run(int argc, char **argv)
         }
         return usage_error(command, "Expected one full HUID or task path.");
     }
-    if (!strcmp(command, "init") || !strcmp(command, "help") ||
-        !strcmp(command, "--version") || is_help(command))
+    if (!strcmp(command, "init") || !strcmp(command, "--version") ||
+        !strcmp(command, "--help"))
         return usage_error(command, "Unexpected argument.");
-    else
-        print_error("Unknown command '%s'. Run tama help.", command);
-    return 2;
+    return unknown_command(command);
 }
