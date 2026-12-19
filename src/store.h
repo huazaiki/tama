@@ -11,6 +11,11 @@ int store_update(const char *id, enum task_status target);
 int store_show(const char *id);
 
 enum filter { OPEN_ONLY, CLOSED_ONLY, ALL_TASKS };
-int store_list(enum filter filter);
+struct list_options {
+    enum filter filter;
+    int tag_count;
+    char **tags;
+};
+int store_list(struct list_options options);
 
 #endif

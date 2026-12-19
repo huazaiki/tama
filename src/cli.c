@@ -22,9 +22,10 @@ static const struct command_help commands[] = {
      "  -p, --priority N  Non-negative integer (default 100).\n"
      "  -t, --tag TAG     Repeat or separate tags with commas or spaces.\n"
      "  --                End options before a title starting with '-'.\n"},
-    {"ls", " [-c | -a]", "List open tasks by priority, newest first on ties.",
+    {"ls", " [-c | -a] [-t TAG]...", "List open tasks by priority, newest first on ties.",
      "  -c, --closed      List closed tasks only.\n"
-     "  -a, --all         List both open and closed tasks.\n"},
+     "  -a, --all         List both open and closed tasks.\n"
+     "  -t, --tag TAG     Match an exact, case-sensitive tag. Repeat to require all.\n"},
     {"show", " <HUID|PATH>", "Print the original Markdown document.", "Use a full HUID, task directory or TASK.md in the current task store.\n"},
     {"edit", " <HUID|PATH>", "Edit the task, even if its Markdown is invalid.",
      "Use a full HUID, task directory or TASK.md in the current task store.\nUses TAMA_EDITOR, then EDITOR, then vi.\n"},
@@ -163,28 +164,33 @@ done:
 
 static int run_list(int argc, char **argv)
 {
-    enum filter filter = OPEN_ONLY;
+    // Reuse consumed argument slots for tag values.
+    struct list_options options = {.filter = OPEN_ONLY, .tags = argv};
     for (int i = 0; i < argc; ++i) {
         const char *arg = argv[i];
         if (is_help(arg))
             return help("ls");
         if (!strcmp(arg, "--") && i == argc - 1)
             break;
-        if ((!strcmp(arg, "-a") || !strcmp(arg, "--all")) && filter != CLOSED_ONLY)
-            filter = ALL_TASKS;
-        else if ((!strcmp(arg, "-c") || !strcmp(arg, "--closed")) && filter != ALL_TASKS)
-            filter = CLOSED_ONLY;
-        else {
+        if ((!strcmp(arg, "-a") || !strcmp(arg, "--all")) && options.filter != CLOSED_ONLY)
+            options.filter = ALL_TASKS;
+        else if ((!strcmp(arg, "-c") || !strcmp(arg, "--closed")) && options.filter != ALL_TASKS)
+            options.filter = CLOSED_ONLY;
+        else if (!strcmp(arg, "-t") || !strcmp(arg, "--tag")) {
+            if (++i == argc || !*argv[i])
+                return usage_error("ls", "Expected TAG after -t or --tag.");
+            options.tags[options.tag_count++] = argv[i];
+        } else {
             return usage_error("ls", "Use --all or --closed separately.");
         }
     }
-    return store_list(filter);
+    return store_list(options);
 }
 
 int cli_run(int argc, char **argv)
 {
     if (argc == 1)
-        return store_list(OPEN_ONLY);
+        return run_list(0, NULL);
     const char *command = argv[1];
     if (argc == 2 && (is_help(command) || !strcmp(command, "help")))
         return help(NULL);

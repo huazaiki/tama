@@ -18,7 +18,7 @@ test ! -s out
 task() {
     dir=../tasks/20261218-15423$1
     mkdir "$dir"
-    printf '# Task %s\n\n- STATUS: %s\n- PRIORITY: %s\n- TAGS: bug Bug,bug' "$1" "$2" "$3" >"$dir/TASK.md"
+    printf '# Task %s\n\n- STATUS: %s\n- PRIORITY: %s\n- TAGS: %s' "$1" "$2" "$3" "${4-bug Bug,bug}" >"$dir/TASK.md"
 }
 task 0 OPEN 10000000000000000000000
 task 1 OPEN 10
@@ -38,10 +38,24 @@ diff -u closed out
 check 0 ls -a
 diff -u all out
 check 2 ls --all -c
+task 7 OPEN 1 bug
+task 8 OPEN 1 debug,Bug
+task 9 OPEN 1 ''
+check 0 ls --tag Bug -c -t bug
+diff -u closed out
+check 0 ls --all -t BUG
+test ! -s out
+check 0 ls -t bug --tag Bug -t bug
+diff -u open out
+for flag in -t --tag; do
+    check 2 ls "$flag"
+    grep -q TAG err
+    check 2 ls "$flag" ''
+done
 mkdir ../tasks/20261218-154234
 task 5 OPEN -1
 ln -s 20261218-154231 ../tasks/20261218-154236
-check 1 ls --all
+check 1 ls --all -t bug -t Bug
 diff -u all out
 grep -Fq "../tasks/20261218-154235/TASK.md:4: invalid PRIORITY" err
 for i in 4 6; do grep -F "../tasks/20261218-15423$i/TASK.md: " err >/dev/null; done
