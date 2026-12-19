@@ -7,7 +7,7 @@ cd "$workdir"
 trap 'rm -f stdout stderr; rmdir "$workdir"' EXIT
 
 "$tama" --version >stdout 2>stderr
-printf 'tama 0.1.0\n' | diff -u - stdout
+printf 'tama 0.1.1\n' | diff -u - stdout
 test ! -s stderr
 test ! -e tasks
 

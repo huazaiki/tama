@@ -26,6 +26,29 @@ test-debug: build/debug/tama build/installer
 test test-debug:
 	@set -e; for script in tests/test_*.sh; do sh "$$script" "$(CURDIR)/$<"; done
 
+.PHONY: check analyze
+check:
+	@echo "Checking compilation"
+	$(MAKE) all debug build/installer
+	@echo "Static analysis"
+	$(MAKE) analyze
+	@echo "Release tests"
+	$(MAKE) test
+	@echo "Debug tests"
+	$(MAKE) test-debug
+
+ANALYSIS_SOURCES := $(SOURCES) tools/install.c
+analyze: build/generated/readme.h
+ifeq ($(shell uname -s),Darwin)
+	@log=$$(mktemp) || exit 1; trap 'rm -f "$$log"' EXIT; \
+	clang $(CPPFLAGS) $(COMMON_FLAGS) --analyze -Xanalyzer -analyzer-output=text $(ANALYSIS_SOURCES) 2>"$$log" || { cat "$$log" >&2; exit 1; }; \
+	cat "$$log" >&2; ! grep -q 'warning:' "$$log"
+else
+	@for source in $(ANALYSIS_SOURCES); do \
+		gcc $(CPPFLAGS) $(COMMON_FLAGS) -Werror -fanalyzer -c "$$source" -o /dev/null || exit 1; \
+	done
+endif
+
 clean:
 	$(RM) build/installer build/tama build/debug/tama build/generated/readme.h build/generated/readme.h.bytes
 	$(RM) -r build/debug/tama.dSYM
@@ -43,3 +66,13 @@ install: build/tama build/installer
 		mkdir -p "$$PREFIX/$$dir" || exit 1; \
 	done
 	@build/installer "$$PREFIX" build/tama
+
+.PHONY: dist
+dist: build/tama
+	sh tools/dist.sh
+
+DIST_ARCHIVE ?= build/tama-$(shell awk -F'"' '/define TAMA_VERSION / {print $$2}' src/install.h).tar.gz
+.PHONY: dist-check
+dist-check: export DIST_ARCHIVE := $(DIST_ARCHIVE)
+dist-check:
+	sh tools/dist-check.sh

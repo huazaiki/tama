@@ -50,11 +50,13 @@ void path_error(const char *path, const char *message)
     print_error(": %s", message);
 }
 
-void task_error(size_t depth, const char *id, const char *message)
+void task_error(size_t depth, const char *id, size_t line, const char *message)
 {
     if (colored(stderr))
         fputs(cyan, stderr);
     task_path(stderr, depth, id);
+    if (line)
+        fprintf(stderr, ":%zu", line);
     print_error(": %s", message);
 }
 

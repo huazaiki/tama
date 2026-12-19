@@ -37,7 +37,21 @@ static char *trim(char *s)
     return s;
 }
 
-static const char *parse_property(char *line, off_t offset, struct task *task)
+struct property_lines {
+    size_t status, priority, tags;
+};
+
+static const char *duplicate_property(struct diagnostic *diag, const char *key,
+                                      size_t first)
+{
+    snprintf(diag->message, sizeof diag->message,
+             "duplicate %s (first on line %zu)", key, first);
+    return diag->message;
+}
+
+static const char *parse_property(char *line, off_t offset, struct task *task,
+                                  struct property_lines *seen, size_t number,
+                                  struct diagnostic *diag)
 {
     if (strncmp(line, "- ", 2))
         return "expected property list";
@@ -48,35 +62,41 @@ static const char *parse_property(char *line, off_t offset, struct task *task)
     *value++ = 0;
     key = trim(key);
     value = trim(value);
-    char **field;
     if (!strcmp(key, "STATUS")) {
+        if (seen->status)
+            return duplicate_property(diag, key, seen->status);
+        seen->status = number;
         task->status_offset = offset + (value - line);
-        if (task->status != STATUS_UNSET)
-            return "duplicate STATUS";
         if (!strcmp(value, "OPEN"))
             task->status = STATUS_OPEN;
         else if (!strcmp(value, "CLOSED"))
             task->status = STATUS_CLOSED;
         else
-            return "invalid STATUS";
+            return "invalid STATUS (expected OPEN or CLOSED)";
         return NULL;
-    } else if (!strcmp(key, "PRIORITY")) {
+    }
+    if (!strcmp(key, "PRIORITY")) {
+        if (seen->priority)
+            return duplicate_property(diag, key, seen->priority);
+        seen->priority = number;
         if (!*value || value[strspn(value, "0123456789")])
             return "invalid PRIORITY";
-        field = &task->priority;
-    } else if (!strcmp(key, "TAGS")) {
-        field = &task->tags;
-    } else {
-        return *key ? NULL : "empty property name";
+        task->priority = strdup(value);
+        return task->priority ? NULL : "out of memory";
     }
-    if (*field)
-        return "duplicate core property";
-    *field = strdup(value);
-    return *field ? NULL : "out of memory";
+    if (!strcmp(key, "TAGS")) {
+        if (seen->tags)
+            return duplicate_property(diag, key, seen->tags);
+        seen->tags = number;
+        task->tags = strdup(value);
+        return task->tags ? NULL : "out of memory";
+    }
+    return *key ? NULL : "empty property name";
 }
 
-const char *document_parse(FILE *file, struct task *task)
+const char *document_parse(FILE *file, struct task *task, struct diagnostic *diag)
 {
+    struct property_lines seen = {0};
     char *line = NULL;
     size_t capacity = 0, number = 0;
     ssize_t n;
@@ -105,17 +125,26 @@ const char *document_parse(FILE *file, struct task *task)
         } else if (!*trim(line)) {
             break;
         } else {
-            error = parse_property(line, offset, task);
+            error = parse_property(line, offset, task, &seen, number, diag);
         }
         offset += bytes;
-        if (error)
+        if (error) {
+            diag->line = number;
             break;
+        }
     }
     free(line);
     if (n < 0 && !feof(file))
         return "cannot read document";
-    if (!error && (!task->status || !task->priority || !task->tags))
-        return "missing STATUS, PRIORITY or TAGS";
+    if (!error && (!task->status || !task->priority || !task->tags)) {
+        snprintf(diag->message, sizeof diag->message, "missing %s%s%s%s%s",
+                 task->status ? "" : "STATUS",
+                 !task->status && !task->priority ? ", " : "",
+                 task->priority ? "" : "PRIORITY",
+                 !task->tags && (!task->status || !task->priority) ? ", " : "",
+                 task->tags ? "" : "TAGS");
+        return diag->message;
+    }
     return error;
 }
 

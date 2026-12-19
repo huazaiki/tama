@@ -43,5 +43,6 @@ task 5 OPEN -1
 ln -s 20261218-154231 ../tasks/20261218-154236
 check 1 ls --all
 diff -u all out
-for i in 4 5 6; do grep -F "../tasks/20261218-15423$i/TASK.md: " err >/dev/null; done
+grep -Fq "../tasks/20261218-154235/TASK.md:4: invalid PRIORITY" err
+for i in 4 6; do grep -F "../tasks/20261218-15423$i/TASK.md: " err >/dev/null; done
 echo "PASS: filtering, ordering and incomplete lists"

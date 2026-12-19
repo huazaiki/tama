@@ -85,6 +85,14 @@ for example `TAMA_EDITOR="code --wait"`. Use `edit` to repair invalid documents.
 the file during an update, review it before retrying. Symlinks are refused
 for the task store, task directory and document.
 
+If a core property is missing, tama lists the missing names. Invalid values
+and duplicate core properties include a line number. For duplicates, tama
+also reports the first occurrence.
+
+`open` and `close` report whether the status changed. Repeating a request for
+the current status succeeds even on a read-only document. To change its
+status, restore write permission first.
+
 ## Scripts
 
 `new` and `show` always emit plain paths and original Markdown respectively.
@@ -92,6 +100,10 @@ Colors are enabled only on terminal streams. Set `NO_COLOR=1` to disable them.
 Exit codes are 0 for success, 1 for execution errors and 2 for invalid usage.
 If a task is damaged, `ls` prints valid matches, reports errors on stderr and
 exits with 1.
+
+If writing to stdout fails after `new`, `open` or `close` completes, tama
+returns 1 and reports the task path on stderr. Check that path before
+retrying to avoid creating a second task.
 
 ## Upgrade or uninstall
 
@@ -106,10 +118,27 @@ Task stores, attachments, shell configuration and unrelated files are kept.
 
 ## Development
 
+Run `make check` to compile both builds and the installer, run static analysis,
+then run Release and Debug tests. Use GNU Make and Xcode Command Line Tools
+on macOS or GCC 14 with sanitizer runtimes on Linux. Analysis uses
+`clang --analyze` on macOS and `gcc -fanalyzer` on Linux.
+Run `sh tools/test-check.sh` to exercise clean builds and failure reporting.
+
 Run `make test` for the release build and `make test-debug` for AddressSanitizer
 and UndefinedBehaviorSanitizer. Tests use temporary directories and the
 `script` utility (util-linux on Linux) for terminal checks. Use `make clean`
 before changing compilers.
+
+## Source releases
+
+Run `make dist` to create `build/tama-0.1.1.tar.gz` and its adjacent
+`.sha256` file. Run `make dist-check` to verify the existing archive
+without rebuilding it. The check verifies the checksum, rejects a bundled
+`build/` directory and runs both test suites in a temporary directory.
+
+To check a trusted copy elsewhere, keep the checksum file beside it and run
+`make dist-check DIST_ARCHIVE=/path/to/tama-0.1.1.tar.gz`. The check runs
+code from the archive.
 
 ## License
 

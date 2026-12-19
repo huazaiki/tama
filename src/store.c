@@ -9,6 +9,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <signal.h>
 #include <string.h>
 #include <time.h>
 #include <sys/stat.h>
@@ -171,6 +172,22 @@ static int open_store(size_t *depth)
     return store;
 }
 
+static int task_feedback(size_t depth, const char *id, const char *message)
+{
+    // The task is committed. Report a broken pipe as a feedback failure.
+    signal(SIGPIPE, SIG_IGN);
+    if (message)
+        print_success(message);
+    else {
+        task_path(stdout, depth, id);
+        puts("");
+    }
+    if (!fflush(stdout) && !ferror(stdout))
+        return 0;
+    task_error(depth, id, 0, "Operation completed, but writing to stdout failed.");
+    return 1;
+}
+
 int store_new(const char *document)
 {
     size_t depth;
@@ -188,15 +205,12 @@ int store_new(const char *document)
         } else if (create_file(task, "TASK.md", document, strlen(document)) < 0) {
             result = fail(id);
             rollback(store, id, original, AT_REMOVEDIR);
-        } else {
-            task_path(stdout, depth, id);
-            puts("");
         }
         if (task >= 0)
             close(task);
     }
     close(store);
-    return result;
+    return result ? result : task_feedback(depth, id, NULL);
 }
 
 int valid_id(const char *id)
@@ -245,7 +259,7 @@ static int open_task(int store, size_t depth, const char *id, struct document_ha
         fclose(handle->file);
     if (handle->dir >= 0)
         close(handle->dir);
-    task_error(depth, id, strerror(error));
+    task_error(depth, id, 0, strerror(error));
     return 1;
 }
 
@@ -261,7 +275,8 @@ static int read_task(int store, size_t depth, const char *id, struct task *task,
     if (open_task(store, depth, id, &handle))
         return 1;
     FILE *file = handle.file;
-    const char *error = document_parse(file, task);
+    struct diagnostic diag = {0};
+    const char *error = document_parse(file, task, &diag);
     strcpy(task->id, id);
     if (!error && show) {
         if (fseek(file, 0, SEEK_SET))
@@ -277,7 +292,7 @@ static int read_task(int store, size_t depth, const char *id, struct task *task,
     close_task(&handle);
     if (!error)
         return 0;
-    task_error(depth, id, error);
+    task_error(depth, id, diag.line, error);
     return 1;
 }
 
@@ -441,20 +456,24 @@ int store_update(const char *id, enum task_status target)
         return result;
     struct task task = {0};
     strcpy(task.id, id);
-    const char *error = document_parse(handle.file, &task);
+    struct diagnostic diag = {0};
+    const char *error = document_parse(handle.file, &task, &diag);
+    const char *message;
     if (error) {
         result = 1;
-        task_error(depth, id, error);
+        task_error(depth, id, diag.line, error);
     } else if (task.status == target) {
-        print_success(target == STATUS_OPEN ? "Task is already open." : "Task is already closed.");
+        message = target == STATUS_OPEN ? "Task is already open." : "Task is already closed.";
+    } else if (!(handle.original.st_mode & (S_IWUSR | S_IWGRP | S_IWOTH))) {
+        task_error(depth, id, 0, "Task document is read-only.");
+        result = 1;
     } else {
         result = replace_status(&handle, &task);
-        if (!result)
-            print_success(target == STATUS_OPEN ? "Open Successfully." : "Close Successfully.");
+        message = target == STATUS_OPEN ? "Open Successfully." : "Close Successfully.";
     }
     task_free(&task);
     close_task(&handle);
-    return result;
+    return result ? result : task_feedback(depth, id, message);
 }
 
 int store_edit(const char *id)
