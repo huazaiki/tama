@@ -17,6 +17,24 @@ cd "$tmp/$name"
 test ! -e build
 test ! -e tasks
 test -f LICENSE
-test -f README.md
-test -f README.zh-CN.md
+check_link() {
+    test -f "$2" && grep -Fq "]($2)" "$1" || {
+        echo "Missing guide link or target: $1 -> $2" >&2
+        exit 1
+    }
+}
+
+check_link README.md README.zh-CN.md
+check_link README.zh-CN.md README.md
+check_link DEVELOPMENT.md DEVELOPMENT.zh-CN.md
+check_link DEVELOPMENT.zh-CN.md DEVELOPMENT.md
+for lang in '' .zh-CN; do
+    check_link "README$lang.md" "DEVELOPMENT$lang.md"
+    check_link "DEVELOPMENT$lang.md" "README$lang.md"
+    grep -Fq 'tama --help' "README$lang.md"
+    if grep -F 'tama help' "README$lang.md"; then
+        echo "Obsolete help command in README$lang.md" >&2
+        exit 1
+    fi
+done
 make test

@@ -7,54 +7,39 @@ a Markdown file in your project. Edit it with your usual editor, keep
 attachments next to it, and commit the changes with your code. No server or
 database is required.
 
-## Build and install
+[Install tama](#installation) if needed. For builds, debugging and releases,
+see the [developer guide](DEVELOPMENT.md).
 
-Use a C17 compiler, GNU Make, and standard POSIX tools. On macOS, the Xcode
-Command Line Tools provide the build tools. On Linux, use GCC or Clang.
+## Track your first task
 
-```sh
-make
-./build/tama --version
-make install
-```
-
-The executable runs directly from `build/tama`. Installation is optional.
-The default destination is `$HOME/.local/bin/tama`. If needed, add that
-directory to your shell's search path:
-
-```sh
-export PATH="$HOME/.local/bin:$PATH"
-```
-
-For another location, use `make install PREFIX="$HOME/tools"` and add
-`$HOME/tools/bin` to PATH. The installer never edits shell configuration.
-
-## Start a project
+Run these commands in the same shell in your project directory. You can
+repeat `init` safely. It creates `tasks/` and a short README. Save the
+relative path printed by `new` in `task` to reuse it throughout the example.
 
 ```sh
 tama init
-tama new -p 10 -t bug -t auth Fix login
+task=$(tama new -p 10 -t bug -t auth Fix login)
+echo "$task"
+tama show "$task"
+tama ls
+tama close "$task"
+tama ls --closed
+tama open "$task"
 tama ls
 ```
 
-`init` creates `tasks/` and a short README. It is safe to repeat.
-`new` prints a path relative to the current directory. For example:
+`show` prints the original Markdown. Closing the task moves it from the
+default list to the closed list. After reopening it, you'll see it again
+in the final list.
 
-```text
-tasks/20261218-154230/TASK.md
-```
+If the path is `tasks/20261218-154230/TASK.md`, the directory name
+`20261218-154230` is the task's full ID (HUID), derived from its UTC creation
+time. Substitute your own ID and date in the examples below.
 
-The directory name is the task's full ID (HUID), derived from the UTC creation
-time. Substitute your own ID in these examples:
+## List and filter tasks
 
-```sh
-tama show 20261218-154230
-tama edit 20261218-154230
-tama close 20261218-154230
-tama ls --closed
-tama open 20261218-154230
-tama ls --all
-```
+Use `-p 10` to set priority and `-t` to add tags when creating a task.
+Use `--` before a title that starts with a dash.
 
 Running `tama` or `tama ls` lists open tasks. On a terminal, the tree starts
 at the relative store path and groups tasks by UTC date, newest day first.
@@ -78,19 +63,7 @@ and line numbers. Flat rows, `--ids` and `--json` sort by priority across all
 dates and then by descending HUID. Both flags accept DATE even on terminals.
 `--completion` must be used alone.
 
-Use `tama help` or `tama new --help`
-for command details. Use `--` before a title that starts with a dash.
-
-Task commands search upward for the nearest `tasks/`, stopping at the Git
-root if present. tama never stages or commits files. Include `tasks/` in
-version control if you want to share the tasks.
-
-The `show`, `edit`, `close` and `open` commands also accept a task directory
-or its `TASK.md` file in the current store. Paths can be relative or absolute.
-
 ```sh
-tama show tasks/20261218-154230/
-tama edit tasks/20261218-154230/TASK.md
 tama ls --all -t bug --tag auth
 ```
 
@@ -101,13 +74,28 @@ Use `tama ls --search "Fix login" -t bug` to find open tasks tagged `bug`
 whose titles contain `Fix login`. The search is case-sensitive and treats
 spaces and punctuation literally. Missing or empty text returns exit code 2.
 
-## Shell completion
+## Help and shell completion
+
+Run `tama --help` to list commands. Use `tama new --help` or `tama new -h`
+to see options for a specific command.
 
 For setup instructions, see [Bash](completions/bash.md),
 [Zsh](completions/zsh.md) or [Fish](completions/fish.md). Complete a task
 ID after `show`, `edit`, `open` or `close`. Candidates include closed tasks.
 
 ## Edit a task
+
+Task commands search upward for the nearest `tasks/`, stopping at the Git
+root if present. tama never stages or commits files. Include `tasks/` in
+version control if you want to share the tasks.
+
+The `show`, `edit`, `close` and `open` commands accept a full HUID, a task directory
+or its `TASK.md` file in the current store. Paths can be relative or absolute.
+
+```sh
+tama show 20261218-154230
+tama edit tasks/20261218-154230/TASK.md
+```
 
 ```markdown
 # Fix login
@@ -146,6 +134,7 @@ full HUID. Use `ls --ids` for one HUID per line in the usual list order.
 ```sh
 id=$(tama new --id -t bug Fix logout) && tama show "$id"
 tama ls --ids -t bug
+tama ls --json -t bug
 ```
 
 Use `tama ls --json` with the usual filters and sort order. Each object in
@@ -167,6 +156,17 @@ If writing to stdout fails after `new`, `open` or `close` completes, tama
 returns 1 and reports the task path on stderr. Check that path before
 retrying to avoid creating a second task.
 
+## Installation
+
+From the source root, run the commands below. For prerequisites and custom
+install locations, see the [developer guide](DEVELOPMENT.md).
+
+```sh
+make install
+export PATH="$HOME/.local/bin:$PATH"
+tama --version
+```
+
 ## Upgrade or uninstall
 
 Run `make install` again with the same prefix to upgrade. Keep
@@ -177,31 +177,6 @@ Run the installed `tama uninstall`, review the absolute paths and type `y`.
 Use `tama uninstall --yes` for unattended removal. Both forms verify the
 installation. A build or copied binary cannot uninstall another copy.
 Task stores, attachments, shell configuration and unrelated files are kept.
-
-## Development
-
-Run `make check` to compile both builds and the installer, run static analysis,
-then run Release and Debug tests. Use GNU Make and Xcode Command Line Tools
-on macOS or GCC 14 with sanitizer runtimes on Linux. Analysis uses
-`clang --analyze` on macOS and `gcc -fanalyzer` on Linux.
-Run `sh tools/test-check.sh` to exercise clean builds and failure reporting.
-
-Run `make test` for the release build and `make test-debug` for AddressSanitizer
-and UndefinedBehaviorSanitizer. JSON tests require Python 3. Running tama does not require Python.
-Tests use temporary directories and the
-`script` utility (util-linux on Linux) for terminal checks. Use `make clean`
-before changing compilers.
-
-## Source releases
-
-Run `make dist` to create `build/tama-0.3.0.tar.gz` and its adjacent
-`.sha256` file. Run `make dist-check` to verify the existing archive
-without rebuilding it. The check verifies the checksum, rejects a bundled
-`build/` directory and runs both test suites in a temporary directory.
-
-To check a trusted copy elsewhere, keep the checksum file beside it and run
-`make dist-check DIST_ARCHIVE=/path/to/tama-0.3.0.tar.gz`. The check runs
-code from the archive.
 
 ## License
 

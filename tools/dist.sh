@@ -7,7 +7,7 @@ tmp=$(mktemp -d build/dist.XXXXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 root=$tmp/$name
 mkdir -p "$root/src" "$root/tools" "$root/tests" "$root/resources"
-cp Makefile LICENSE README.md README.zh-CN.md "$root/"
+cp Makefile LICENSE README.md README.zh-CN.md DEVELOPMENT.md DEVELOPMENT.zh-CN.md "$root/"
 cp src/*.c src/*.h "$root/src/"
 cp tools/*.c tools/*.sh "$root/tools/"
 cp tests/*.sh "$root/tests/"
