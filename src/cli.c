@@ -25,6 +25,7 @@ static const struct command_help commands[] = {
     {"ls", " [-c | -a] [-t TAG]...", "List open tasks by priority, newest first on ties.",
      "  -c, --closed      List closed tasks only.\n"
      "  -a, --all         List both open and closed tasks.\n"
+     "      --completion  Use alone to list all tasks as HUID, tab and title.\n"
      "  -t, --tag TAG     Match an exact, case-sensitive tag. Repeat to require all.\n"},
     {"show", " <HUID|PATH>", "Print the original Markdown document.", "Use a full HUID, task directory or TASK.md in the current task store.\n"},
     {"edit", " <HUID|PATH>", "Edit the task, even if its Markdown is invalid.",
@@ -166,6 +167,8 @@ static int run_list(int argc, char **argv)
 {
     // Reuse consumed argument slots for tag values.
     struct list_options options = {.filter = OPEN_ONLY, .tags = argv};
+    if (argc == 1 && !strcmp(argv[0], "--completion"))
+        return store_list((struct list_options){.filter = ALL_TASKS, .completion = 1});
     for (int i = 0; i < argc; ++i) {
         const char *arg = argv[i];
         if (is_help(arg))

@@ -12,6 +12,9 @@ cp src/*.c src/*.h "$root/src/"
 cp tools/*.c tools/*.sh "$root/tools/"
 cp tests/*.sh "$root/tests/"
 cp resources/README.md "$root/resources/"
+if [ -d completions ]; then
+    cp -R completions "$root/"
+fi
 (
     cd "$tmp"
     COPYFILE_DISABLE=1 tar -czf "$name.tar.gz" "$name"
