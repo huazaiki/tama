@@ -84,3 +84,11 @@ void print_task(size_t depth, const struct task *task)
     }
     printf("]%s %s\n", end, task->title);
 }
+
+void print_completion(const struct task *task)
+{
+    printf("%s\t", task->id);
+    for (const unsigned char *p = (const unsigned char *)task->title; *p; ++p)
+        putchar(*p < 32 || *p == 127 ? ' ' : *p);
+    putchar('\n');
+}
