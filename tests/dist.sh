@@ -18,4 +18,5 @@ test ! -e build
 test ! -e tasks
 test -f LICENSE
 test -f README.md
+test -f README.zh-CN.md
 make test

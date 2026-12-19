@@ -1,5 +1,7 @@
 # tama
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 tama is a small command-line task manager for macOS and Linux. Each task is
 a Markdown file in your project. Edit it with your usual editor, keep
 attachments next to it, and commit the changes with your code. No server or
