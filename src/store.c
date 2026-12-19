@@ -309,7 +309,33 @@ int store_show(const char *id)
     return result;
 }
 
-int store_list(enum filter filter)
+static int has_tag(const char *tags, const char *wanted)
+{
+    const char separators[] = ", \t\r\n\v\f";
+    size_t length = strlen(wanted);
+    const char *tag = tags + strspn(tags, separators);
+    while (*tag) {
+        size_t n = strcspn(tag, separators);
+        if (n == length && !memcmp(tag, wanted, n))
+            return 1;
+        tag += n;
+        tag += strspn(tag, separators);
+    }
+    return 0;
+}
+
+static int matches(const struct task *task, struct list_options options)
+{
+    if ((options.filter == OPEN_ONLY && task->status != STATUS_OPEN) ||
+        (options.filter == CLOSED_ONLY && task->status != STATUS_CLOSED))
+        return 0;
+    for (int i = 0; i < options.tag_count; ++i)
+        if (!has_tag(task->tags, options.tags[i]))
+            return 0;
+    return 1;
+}
+
+int store_list(struct list_options options)
 {
     size_t depth;
     int store = open_store(&depth);
@@ -341,8 +367,7 @@ int store_list(enum filter filter)
             task_free(&task);
             continue;
         }
-        if ((filter == OPEN_ONLY && task.status != STATUS_OPEN) ||
-            (filter == CLOSED_ONLY && task.status != STATUS_CLOSED)) {
+        if (!matches(&task, options)) {
             task_free(&task);
             continue;
         }

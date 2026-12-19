@@ -18,6 +18,7 @@ for cmd in init new ls show edit open close uninstall; do
     grep -F "Usage: tama $cmd" long >/dev/null
 done
 "$tama" new --help | grep -q -- '--priority'
+"$tama" ls -h | grep -q -- "--tag TAG"
 "$tama" ls -h | grep -q -- '--closed'
 test ! -e tasks
 reject() {
