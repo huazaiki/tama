@@ -25,9 +25,9 @@ static const struct command_help commands[] = {
     {"ls", " [-c | -a]", "List open tasks by priority, newest first on ties.",
      "  -c, --closed      List closed tasks only.\n"
      "  -a, --all         List both open and closed tasks.\n"},
-    {"show", " <HUID>", "Print the original Markdown document.", huid_help},
-    {"edit", " <HUID>", "Edit the task, even if its Markdown is invalid.",
-     "Use a full HUID in YYYYMMDD-HHMMSS format.\nUses TAMA_EDITOR, then EDITOR, then vi.\n"},
+    {"show", " <HUID|PATH>", "Print the original Markdown document.", "Use a full HUID, task directory or TASK.md in the current task store.\n"},
+    {"edit", " <HUID|PATH>", "Edit the task, even if its Markdown is invalid.",
+     "Use a full HUID, task directory or TASK.md in the current task store.\nUses TAMA_EDITOR, then EDITOR, then vi.\n"},
     {"open", " <HUID>", "Reopen a task.", huid_help},
     {"close", " <HUID>", "Mark a task as closed.", huid_help},
     {"uninstall", " [--yes]", "Remove this verified installation.",
@@ -211,14 +211,17 @@ int cli_run(int argc, char **argv)
     if (!strcmp(command, "show") || !strcmp(command, "edit") ||
         !strcmp(command, "open") || !strcmp(command, "close")) {
         int index = argc == 4 && !strcmp(argv[2], "--") ? 3 : 2;
-        if (argc == index + 1 && valid_id(argv[index])) {
+        int paths = !strcmp(command, "show") || !strcmp(command, "edit");
+        if (argc == index + 1 &&
+            (valid_id(argv[index]) || (paths && strchr(argv[index], '/')))) {
             if (!strcmp(command, "show"))
                 return store_show(argv[index]);
             if (!strcmp(command, "edit"))
                 return store_edit(argv[index]);
             return store_update(argv[index], !strcmp(command, "open") ? STATUS_OPEN : STATUS_CLOSED);
         }
-        return usage_error(command, "Expected one full HUID (YYYYMMDD-HHMMSS).");
+        return usage_error(command, paths ? "Expected one full HUID or task path." :
+                                    "Expected one full HUID (YYYYMMDD-HHMMSS).");
     }
     if (!strcmp(command, "init") || !strcmp(command, "help") ||
         !strcmp(command, "--version") || is_help(command))
