@@ -20,6 +20,8 @@ reject() {
 reject 2 20261218
 reject 1 20261218-154231
 file="../tasks/$id/TASK.md"
+"$tama" show "$file" >out
+cmp out "$file"
 for fields in 'STATUS: open' 'STATUS: OPEN\n- STATUS: CLOSED' 'Other: x' 'PRIORITY: -1'; do
     printf '# Bad\n\n- TAGS:\n- PRIORITY: 5\n- %b\n' "$fields" >"$file"
     reject 1 "$id"
