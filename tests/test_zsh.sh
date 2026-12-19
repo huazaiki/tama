@@ -19,14 +19,14 @@ zsh -f <<'ZSH'
 set -e
 zmodload zsh/zpty
 zpty -b shell zsh -fi
-read_buffer() {
+read_until() {
     local chunk
     integer attempt
     result=''
     for (( attempt=0; attempt<500; attempt++ )); do
         if zpty -r shell chunk; then
             result+=$chunk
-            [[ $result == *'<tama '*'>'* ]] && return 0
+            [[ $result == *"$1"* ]] && return 0
         else
             sleep 0.02
         fi
@@ -34,24 +34,26 @@ read_buffer() {
     print -ru2 -- "$result"
     return 1
 }
-zpty -w shell 'autoload -Uz compinit; compinit -D -u; dump() { print -r -- "<$BUFFER>" }; zle -N dump; bindkey "^X" dump; PS1=READY'
+zpty -w shell 'autoload -Uz compinit; compinit -D -u; dump() { print -r -- "<$BUFFER>" }; zle -N dump; bindkey "^X" dump; PS1=REA"DY"'
+# Wait for ZLE before sending Ctrl-D, which canonical input can consume.
+read_until READY
 # List matches, then inspect the editing buffer without accepting the line.
 zpty -wn shell $'tama show \x04\x18'
-read_buffer
+read_until '>'
 for id in 20260101-000001 20260201-000001; do
     [[ $result == *"$id  $title"* ]] || { print -r -- "$result"; exit 1; }
 done
 zpty -wn shell $'\x15'
 for verb in show edit open close; do
     zpty -wn shell "tama $verb 202601"$'\t\x18'
-    read_buffer
+    read_until '>'
     [[ $result == *"<tama $verb 20260101-000001 >"* ]] || { print -r -- "$result"; exit 1; }
     zpty -wn shell $'\x15'
 done
 # An empty nearer store must hide the parent tasks.
 mkdir tasks
 zpty -wn shell $'tama show 202601\t\x18'
-read_buffer
+read_until '>'
 [[ $result == *'<tama show 202601>'* ]]
 ZSH
 test ! -e BAD
