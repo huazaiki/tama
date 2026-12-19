@@ -1,6 +1,6 @@
 # 统一本地检查入口
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: ready-for-agent,v0.1.1,build
 
@@ -16,9 +16,9 @@
 
 ## 验收条件
 
-- [ ] 从干净目录运行 make check，包含编译检查、静态分析、Release 和 Debug 测试。
-- [ ] 任一阶段失败时整体返回非零并能识别失败阶段，全部通过时返回 0。
-- [ ] 在 macOS 和 Linux 验证，说明所需工具，保留原有独立测试入口。
+- [x] 从干净目录运行 make check，包含编译检查、静态分析、Release 和 Debug 测试。
+- [x] 任一阶段失败时整体返回非零并能识别失败阶段，全部通过时返回 0。
+- [x] 在 macOS 和 Linux 验证，说明所需工具，保留原有独立测试入口。
 
 ## 阻塞依赖
 
