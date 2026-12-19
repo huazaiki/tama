@@ -54,8 +54,29 @@ tama open 20261218-154230
 tama ls --all
 ```
 
-Running `tama` lists open tasks. Lower priority numbers come first (default
-100), with newer tasks first on ties. Use `tama help` or `tama new --help`
+Running `tama` or `tama ls` lists open tasks. On a terminal, the tree starts
+at the relative store path and groups tasks by UTC date, newest day first.
+Within each day, lower priority numbers come first (default 100), with newer
+tasks first on ties. `NO_COLOR=1` keeps the tree without ANSI colors.
+
+```text
+tasks/
+└── 2026-12-18
+    └── 15:42:30 OPEN [P:10] [bug,auth] Fix login
+```
+
+Use `tama ls [DATE]` with one fragment of 1–8 ASCII digits anywhere in the
+HUID's UTC `YYYYMMDD` portion. For example, `tama ls 1219` matches dates
+containing `1219`, and `tama ls -a 20261218 -t bug` includes closed bugs on
+December 18, 2026. The fragment can precede or follow options. All filters
+must match. No matches produce no tree.
+
+Pipes and redirection keep the original uncolored rows with relative paths
+and line numbers. Flat rows, `--ids` and `--json` sort by priority across all
+dates and then by descending HUID. Both flags accept DATE even on terminals.
+`--completion` must be used alone.
+
+Use `tama help` or `tama new --help`
 for command details. Use `--` before a title that starts with a dash.
 
 Task commands search upward for the nearest `tasks/`, stopping at the Git

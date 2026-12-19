@@ -388,12 +388,26 @@ static int matches(const struct task *task, struct list_options options)
     if ((options.filter == OPEN_ONLY && task->status != STATUS_OPEN) ||
         (options.filter == CLOSED_ONLY && task->status != STATUS_CLOSED))
         return 0;
+    if (options.date) {
+        char date[9];
+        memcpy(date, task->id, 8);
+        date[8] = '\0';
+        if (!strstr(date, options.date))
+            return 0;
+    }
     if (options.search && !strstr(task->title, options.search))
         return 0;
     for (int i = 0; i < options.tag_count; ++i)
         if (!has_tag(task->tags, options.tags[i]))
             return 0;
     return 1;
+}
+
+static int compare_dates(const void *left, const void *right)
+{
+    const struct task *a = left, *b = right;
+    int order = strncmp(b->id, a->id, 8);
+    return order ? order : compare_tasks(left, right);
 }
 
 int store_list(struct list_options options)
@@ -445,9 +459,19 @@ int store_list(struct list_options options)
         tasks[count++] = task;
     }
     closedir(dir);
+    int tree = options.format == LIST_ROWS && terminal_tree();
     if (count > 1)
-        qsort(tasks, count, sizeof *tasks, compare_tasks);
-    if (options.format == LIST_JSON) {
+        qsort(tasks, count, sizeof *tasks, tree ? compare_dates : compare_tasks);
+    if (tree) {
+        if (count)
+            print_tree_root(depth);
+        for (size_t start = 0, end; start < count; start = end) {
+            end = start + 1;
+            while (end < count && !strncmp(tasks[start].id, tasks[end].id, 8))
+                ++end;
+            print_tree_day(tasks + start, end - start, end == count);
+        }
+    } else if (options.format == LIST_JSON) {
         print_json_tasks(depth, tasks, count);
     } else {
         for (size_t i = 0; i < count; ++i) {

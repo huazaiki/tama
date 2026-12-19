@@ -22,6 +22,10 @@ done
 "$tama" ls -h | grep -q -- "--search TEXT"
 "$tama" ls -h | grep -q -- "--tag TAG"
 "$tama" ls -h | grep -q -- '--closed'
+"$tama" ls --help >list
+grep -Fq '[DATE]' list
+grep -Fq 'UTC' list
+grep -Fq 'tama ls 1219' list
 test ! -e tasks
 reject() {
     expected=$1

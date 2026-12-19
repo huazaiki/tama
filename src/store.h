@@ -17,6 +17,7 @@ struct list_options {
     enum { LIST_ROWS, LIST_IDS, LIST_JSON, LIST_COMPLETION } format;
     char **tags;
     const char *search;
+    const char *date;
 };
 int store_list(struct list_options options);
 

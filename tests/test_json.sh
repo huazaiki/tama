@@ -15,6 +15,8 @@ with open("out", encoding="utf-8") as stream:
         priority="00123456789012345678901234567890", tags=["中文", 'a"b', "x\\y"],
         path="../tasks/20261218-154230/TASK.md")]
 PY
+"$tama" ls 1218 --json | cmp out -
+"$tama" ls --json 1542 | grep -Fxq '[]'
 assert_format_conflict() {
     status=0
     "$tama" ls "$@" >out 2>err || status=$?

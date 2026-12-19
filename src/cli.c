@@ -23,7 +23,12 @@ static const struct command_help commands[] = {
      "  -p, --priority N  Non-negative integer (default 100).\n"
      "  -t, --tag TAG     Repeat or separate tags with commas or spaces.\n"
      "  --                End options before a title starting with '-'.\n"},
-    {"ls", " [-c | -a] [-t TAG]... [--search TEXT] [--ids | --json]", "List open tasks by priority, newest first on ties.",
+    {"ls", " [DATE] [-c | -a] [-t TAG]... [--search TEXT] [--ids | --json]", "List open tasks, grouped by date on terminals.",
+     "  DATE              Match 1 to 8 consecutive ASCII digits of the UTC HUID date (YYYYMMDD).\n"
+     "                    Use before or after options, e.g. tama ls 1219 or tama ls -a 202612.\n"
+     "  Terminals show newest dates first. NO_COLOR=1 keeps the tree without color.\n"
+     "  Pipes and files keep flat path and line number rows. Within each day or across\n"
+     "  flat results, lower priorities come first, then newer HUIDs.\n"
      "  -c, --closed      List closed tasks only.\n"
      "  -a, --all         List both open and closed tasks.\n"
      "      --json        Print task summaries as a JSON array.\n"
@@ -204,6 +209,11 @@ static int run_list(int argc, char **argv)
             if (++i == argc || !*argv[i])
                 return usage_error("ls", "Expected TAG after -t or --tag.");
             options.tags[options.tag_count++] = argv[i];
+        } else if (*arg != '-') {
+            size_t digits = strspn(arg, "0123456789");
+            if (options.date || !digits || digits > 8 || arg[digits])
+                return usage_error("ls", "Expected one date fragment of 1 to 8 ASCII digits.");
+            options.date = arg;
         } else {
             return usage_error("ls", "Use --all or --closed separately.");
         }
