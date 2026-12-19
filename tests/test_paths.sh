@@ -20,6 +20,15 @@ export TAMA_EDITOR=./editor
 "$tama" edit "$file"
 cmp opened "$file"
 cp "$file" valid
+"$tama" close "$file"
+grep -qx -- '- STATUS: CLOSED' "$file"
+touch -t 200001010000 "$file"
+touch -r "$file" stamp
+"$tama" close "$absolute/"
+test ! "$file" -nt stamp
+"$tama" open "$dir"
+cmp valid "$file"
+"$tama" open "$file"
 printf 'broken' >"$file"
 if "$tama" show "$file" >out 2>err; then exit 1; fi
 test ! -s out
@@ -36,7 +45,7 @@ done
 cp "$file" "$dir/attachment"
 for bad in "../../other/tasks/$id" "../nested/tasks/$id/TASK.md" "$dir/files/$id" \
            "$dir/attachment" "alias/$id" "../tasks/link/../$id/TASK.md"; do
-    for cmd in edit show; do
+    for cmd in edit show close open; do
         if "$tama" "$cmd" "$bad" >out 2>err; then exit 1; fi
         test -s err
         test ! -s out
