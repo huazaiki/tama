@@ -12,6 +12,7 @@ struct task {
     char *title, *priority, *tags;
 };
 
+const char *task_next_tag(const char **cursor, size_t *length);
 void task_free(struct task *task);
 int compare_tasks(const void *left, const void *right);
 

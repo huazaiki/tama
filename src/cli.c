@@ -30,8 +30,7 @@ static const struct command_help commands[] = {
      "      --completion  Use alone to list all tasks as HUID, tab and title.\n"
      "  -t, --tag TAG     Match an exact, case-sensitive tag. Repeat to require all.\n"},
     {"show", " <HUID|PATH>", "Print the original Markdown document.", task_help},
-    {"edit", " <HUID|PATH>", "Edit the task, even if its Markdown is invalid.",
-     "Use a full HUID, task directory or TASK.md in the current task store.\nUses TAMA_EDITOR, then EDITOR, then vi.\n"},
+    {"edit", " <HUID|PATH>", "Edit the task, even if its Markdown is invalid.", task_help},
     {"open", " <HUID|PATH>", "Reopen a task.", task_help},
     {"close", " <HUID|PATH>", "Mark a task as closed.", task_help},
     {"uninstall", " [--yes]", "Remove this verified installation.",
@@ -69,6 +68,8 @@ static int help(const char *name)
         }
         printf("Usage: tama %s%s\n\n%s\n%s", name, cmd->arguments,
                cmd->description, cmd->details);
+        if (!strcmp(name, "edit"))
+            puts("Uses TAMA_EDITOR, then EDITOR, then vi.");
         return 0;
     }
     puts("Usage: tama [command] [options]\n\nWithout a command, tama runs ls.\n\nCommands:");
@@ -229,7 +230,9 @@ int cli_run(int argc, char **argv)
     if (!strcmp(command, "show") || !strcmp(command, "edit") ||
         !strcmp(command, "open") || !strcmp(command, "close")) {
         int index = argc == 4 && !strcmp(argv[2], "--") ? 3 : 2;
-        if (argc == index + 1 && (valid_id(argv[index]) || strchr(argv[index], '/'))) {
+        if (argc == index + 1 && (valid_id(argv[index]) || strchr(argv[index], '/') ||
+                                  !strcmp(argv[index], ".") || !strcmp(argv[index], "..") ||
+                                  !strcmp(argv[index], "TASK.md"))) {
             if (!strcmp(command, "show"))
                 return store_show(argv[index]);
             if (!strcmp(command, "edit"))

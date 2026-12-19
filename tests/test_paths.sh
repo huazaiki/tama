@@ -19,6 +19,21 @@ chmod +x editor
 export TAMA_EDITOR=./editor
 "$tama" edit "$file"
 cmp opened "$file"
+(
+    cp editor "$dir/editor"
+    cd "$dir"
+    for ref in . TASK.md ./TASK.md "../$id/." ../"$id"//TASK.md; do
+        "$tama" show "$ref" >out
+        cmp out TASK.md
+        "$tama" edit "$ref"
+        cmp opened TASK.md
+        rm opened
+        "$tama" close "$ref"
+        grep -qx -- '- STATUS: CLOSED' TASK.md
+        "$tama" open "$ref"
+        grep -qx -- '- STATUS: OPEN' TASK.md
+    done
+)
 cp "$file" valid
 "$tama" close "$file"
 grep -qx -- '- STATUS: CLOSED' "$file"

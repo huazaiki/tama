@@ -72,15 +72,14 @@ void print_task(size_t depth, const struct task *task)
     printf("%s:1: %s%s%s ", end, color ? status_color : "", status, end);
     printf("%s[P:%s]%s ", color ? yellow : "", task->priority, end);
     printf("%s[", color ? magenta : "");
-    const char separators[] = ", \t\v\f";
-    const char *tag = task->tags + strspn(task->tags, separators);
-    while (*tag) {
-        size_t length = strcspn(tag, separators);
-        fwrite(tag, 1, length, stdout);
-        tag += length;
-        tag += strspn(tag, separators);
-        if (*tag)
+    const char *cursor = task->tags, *tag;
+    size_t length;
+    int first = 1;
+    while ((tag = task_next_tag(&cursor, &length))) {
+        if (!first)
             putchar(',');
+        fwrite(tag, 1, length, stdout);
+        first = 0;
     }
     printf("]%s %s\n", end, task->title);
 }
