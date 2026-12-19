@@ -22,9 +22,10 @@ static const struct command_help commands[] = {
      "  -p, --priority N  Non-negative integer (default 100).\n"
      "  -t, --tag TAG     Repeat or separate tags with commas or spaces.\n"
      "  --                End options before a title starting with '-'.\n"},
-    {"ls", " [-c | -a] [-t TAG]...", "List open tasks by priority, newest first on ties.",
+    {"ls", " [-c | -a] [-t TAG]... [--ids]", "List open tasks by priority, newest first on ties.",
      "  -c, --closed      List closed tasks only.\n"
      "  -a, --all         List both open and closed tasks.\n"
+     "      --ids         Print one full HUID per line.\n"
      "      --completion  Use alone to list all tasks as HUID, tab and title.\n"
      "  -t, --tag TAG     Match an exact, case-sensitive tag. Repeat to require all.\n"},
     {"show", " <HUID|PATH>", "Print the original Markdown document.", task_help},
@@ -168,7 +169,7 @@ static int run_list(int argc, char **argv)
     // Reuse consumed argument slots for tag values.
     struct list_options options = {.filter = OPEN_ONLY, .tags = argv};
     if (argc == 1 && !strcmp(argv[0], "--completion"))
-        return store_list((struct list_options){.filter = ALL_TASKS, .completion = 1});
+        return store_list((struct list_options){.filter = ALL_TASKS, .format = LIST_COMPLETION});
     for (int i = 0; i < argc; ++i) {
         const char *arg = argv[i];
         if (is_help(arg))
@@ -179,6 +180,8 @@ static int run_list(int argc, char **argv)
             options.filter = ALL_TASKS;
         else if ((!strcmp(arg, "-c") || !strcmp(arg, "--closed")) && options.filter != ALL_TASKS)
             options.filter = CLOSED_ONLY;
+        else if (!strcmp(arg, "--ids"))
+            options.format = LIST_IDS;
         else if (!strcmp(arg, "-t") || !strcmp(arg, "--tag")) {
             if (++i == argc || !*argv[i])
                 return usage_error("ls", "Expected TAG after -t or --tag.");

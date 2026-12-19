@@ -435,7 +435,9 @@ int store_list(struct list_options options)
     if (count > 1)
         qsort(tasks, count, sizeof *tasks, compare_tasks);
     for (size_t i = 0; i < count; ++i) {
-        if (options.completion)
+        if (options.format == LIST_IDS)
+            puts(tasks[i].id);
+        else if (options.format == LIST_COMPLETION)
             print_completion(&tasks[i]);
         else
             print_task(depth, &tasks[i]);
