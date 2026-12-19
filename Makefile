@@ -21,10 +21,12 @@ build/generated/readme.h: resources/README.md Makefile
 	awk '{ for (i=1;i<=NF;i++) printf "%s,", $$i; print "" }' $@.bytes > $@
 	$(RM) $@.bytes
 
+test: TEST_BUILD := Release
+test-debug: TEST_BUILD := Debug
 test: build/tama build/installer
 test-debug: build/debug/tama build/installer
 test test-debug:
-	@set -e; for script in tests/test_*.sh; do sh "$$script" "$(CURDIR)/$<"; done
+	@sh tools/run-tests.sh "$(shell uname -s)" $(TEST_BUILD) "$(CURDIR)/$<" tests/test_*.sh
 
 .PHONY: check analyze
 check:
@@ -32,10 +34,10 @@ check:
 	$(MAKE) all debug build/installer
 	@echo "Static analysis"
 	$(MAKE) analyze
-	@echo "Release tests"
-	$(MAKE) test
-	@echo "Debug tests"
-	$(MAKE) test-debug
+	@status=0; \
+	echo "Release tests"; $(MAKE) test || status=1; \
+	echo "Debug tests"; $(MAKE) test-debug || status=1; \
+	exit $$status
 
 ANALYSIS_SOURCES := $(SOURCES) tools/install.c
 analyze: build/generated/readme.h

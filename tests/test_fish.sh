@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-command -v fish >/dev/null || exit 0
+command -v fish >/dev/null || { echo 'fish not found'; exit 77; }
 export script="$PWD/completions/tama.fish"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

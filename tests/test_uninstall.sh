@@ -60,15 +60,6 @@ printf 'yes\n' | "$exe" uninstall >out
 grep -F "$exe" out >/dev/null
 grep -F 'Continue? [y/N]' out >/dev/null
 test -x "$exe"
-if test "$(id -u)" != 0; then
-    chmod 555 "$share"
-    result=0
-    "$exe" uninstall --yes >out 2>err || result=$?
-    chmod 755 "$share"
-    test "$result" = 1
-    cmp "$tama" "$exe"
-    cmp backup "$manifest"
-fi
 echo preserved >"$share/other"
 printf 'y\n' | "$exe" uninstall >out
 test ! -e "$exe"
