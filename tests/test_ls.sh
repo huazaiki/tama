@@ -1,0 +1,47 @@
+#!/bin/sh
+set -eu
+tama=$1
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$tmp/tasks/ignored" "$tmp/sub"
+cd "$tmp/sub"
+check() {
+    expected=$1
+    shift
+    status=0
+    "$tama" "$@" >out 2>err || status=$?
+    test "$status" = "$expected"
+    if test "$expected" = 0; then test ! -s err; else test -s err; fi
+}
+check 0 ls
+test ! -s out
+task() {
+    dir=../tasks/20261218-15423$1
+    mkdir "$dir"
+    printf '# Task %s\n\n- STATUS: %s\n- PRIORITY: %s\n- TAGS: bug Bug,bug' "$1" "$2" "$3" >"$dir/TASK.md"
+}
+task 0 OPEN 10000000000000000000000
+task 1 OPEN 10
+task 2 CLOSED 2
+task 3 OPEN 010
+cat >open <<'END'
+../tasks/20261218-154233/TASK.md:1: OPEN [P:010] [bug,Bug,bug] Task 3
+../tasks/20261218-154231/TASK.md:1: OPEN [P:10] [bug,Bug,bug] Task 1
+../tasks/20261218-154230/TASK.md:1: OPEN [P:10000000000000000000000] [bug,Bug,bug] Task 0
+END
+echo '../tasks/20261218-154232/TASK.md:1: CLOSED [P:2] [bug,Bug,bug] Task 2' >closed
+cat closed open >all
+check 0
+diff -u open out
+check 0 ls --closed
+diff -u closed out
+check 0 ls -a
+diff -u all out
+check 2 ls --all -c
+mkdir ../tasks/20261218-154234
+task 5 OPEN -1
+ln -s 20261218-154231 ../tasks/20261218-154236
+check 1 ls --all
+diff -u all out
+for i in 4 5 6; do grep -F "../tasks/20261218-15423$i/TASK.md: " err >/dev/null; done
+echo "PASS: filtering, ordering and incomplete lists"
