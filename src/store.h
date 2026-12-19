@@ -16,6 +16,7 @@ struct list_options {
     int tag_count;
     enum { LIST_ROWS, LIST_IDS, LIST_COMPLETION } format;
     char **tags;
+    const char *search;
 };
 int store_list(struct list_options options);
 

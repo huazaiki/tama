@@ -74,6 +74,10 @@ tama ls --all -t bug --tag auth
 Each `-t` or `--tag` filter requires an exact, case-sensitive match. The last
 example lists open and closed tasks that have both tags.
 
+Use `tama ls --search "Fix login" -t bug` to find open tasks tagged `bug`
+whose titles contain `Fix login`. The search is case-sensitive and treats
+spaces and punctuation literally. Missing or empty text returns exit code 2.
+
 ## Shell completion
 
 For setup instructions, see [Bash](completions/bash.md),
