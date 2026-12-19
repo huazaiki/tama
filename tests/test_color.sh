@@ -39,6 +39,9 @@ printf '%s\n' "$id" >expected
 # Separate script's initial EOF echo on macOS and disable LF conversion.
 terminal 'stty -opost && echo && "$tama" ls --ids'
 tail -n +2 tty | cmp expected -
+"$tama" ls --json >expected
+terminal 'stty -opost && echo && "$tama" ls --json'
+tail -n +2 tty | cmp expected -
 terminal '"$tama" ls'
 color 36 "tasks/$id/TASK.md"
 color 32 OPEN

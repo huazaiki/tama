@@ -125,6 +125,14 @@ id=$(tama new --id -t bug Fix logout) && tama show "$id"
 tama ls --ids -t bug
 ```
 
+Use `tama ls --json` with the usual filters and sort order. Each object in
+the array contains strings `id`, `title`, `status`, `priority` (all decimal
+digits preserved), `path` (relative to the current directory), and a `tags`
+array of strings. Invalid UTF-8 bytes become U+FFFD. No matches yield `[]`.
+If a task is damaged, tama still prints the valid matches, reports errors
+on stderr and exits with status 1. Choose only one of `--json`, `--ids`
+and `--completion`.
+
 `show` prints the original Markdown. Shell scripts can run `ls --completion`
 alone to read all tasks as one HUID and title per line, separated by a tab.
 Colors are enabled only on terminal streams. Set `NO_COLOR=1` to disable them.
