@@ -164,7 +164,8 @@ on macOS or GCC 14 with sanitizer runtimes on Linux. Analysis uses
 Run `sh tools/test-check.sh` to exercise clean builds and failure reporting.
 
 Run `make test` for the release build and `make test-debug` for AddressSanitizer
-and UndefinedBehaviorSanitizer. Tests use temporary directories and the
+and UndefinedBehaviorSanitizer. JSON tests require Python 3. Running tama does not require Python.
+Tests use temporary directories and the
 `script` utility (util-linux on Linux) for terminal checks. Use `make clean`
 before changing compilers.
 

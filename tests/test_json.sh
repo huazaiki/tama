@@ -15,13 +15,16 @@ with open("out", encoding="utf-8") as stream:
         priority="00123456789012345678901234567890", tags=["中文", 'a"b', "x\\y"],
         path="../tasks/20261218-154230/TASK.md")]
 PY
+assert_format_conflict() {
+    status=0
+    "$tama" ls "$@" >out 2>err || status=$?
+    test "$status" = 2
+    test ! -s out
+    test -s err
+}
 for flag in --ids --completion; do
-    status=0
-    "$tama" ls --json "$flag" >out 2>err || status=$?
-    test "$status" = 2 && test ! -s out && test -s err || exit 1
-    status=0
-    "$tama" ls "$flag" --json >out 2>err || status=$?
-    test "$status" = 2 && test ! -s out && test -s err || exit 1
+    assert_format_conflict --json "$flag"
+    assert_format_conflict "$flag" --json
 done
 mkdir ../tasks/20261218-154231
 printf '# Bad \377\n\n- STATUS: CLOSED\n- PRIORITY: 2\n- TAGS:\n' >../tasks/20261218-154231/TASK.md

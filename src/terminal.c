@@ -133,7 +133,7 @@ static void json_string(const char *text, size_t length)
     putchar('"');
 }
 
-void print_json_task(size_t depth, const struct task *task)
+static void print_json_task(size_t depth, const struct task *task)
 {
     printf("{\"id\":\"%s\",\"title\":", task->id);
     json_string(task->title, strlen(task->title));
@@ -151,4 +151,15 @@ void print_json_task(size_t depth, const struct task *task)
         first = 0;
     }
     fputs("]}", stdout);
+}
+
+void print_json_tasks(size_t depth, const struct task *tasks, size_t count)
+{
+    putchar('[');
+    for (size_t i = 0; i < count; ++i) {
+        if (i)
+            putchar(',');
+        print_json_task(depth, &tasks[i]);
+    }
+    puts("]");
 }
