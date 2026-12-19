@@ -19,6 +19,7 @@ for cmd in init new ls show edit open close uninstall; do
 done
 "$tama" new --help | grep -q -- '--priority'
 "$tama" ls -h | grep -q -- "--ids"
+"$tama" ls -h | grep -q -- "--search TEXT"
 "$tama" ls -h | grep -q -- "--tag TAG"
 "$tama" ls -h | grep -q -- '--closed'
 test ! -e tasks
