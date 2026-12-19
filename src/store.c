@@ -388,6 +388,8 @@ static int matches(const struct task *task, struct list_options options)
     if ((options.filter == OPEN_ONLY && task->status != STATUS_OPEN) ||
         (options.filter == CLOSED_ONLY && task->status != STATUS_CLOSED))
         return 0;
+    if (options.search && !strstr(task->title, options.search))
+        return 0;
     for (int i = 0; i < options.tag_count; ++i)
         if (!has_tag(task->tags, options.tags[i]))
             return 0;

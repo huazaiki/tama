@@ -32,6 +32,14 @@ assert [r["status"] for r in rows] == ["CLOSED", "OPEN"]
 assert rows[0]["title"] == "Bad \ufffd" and rows[0]["tags"] == []'
 "$tama" ls -c -t 中文 --json >out
 test "$(cat out)" = '[]'
+for row in '3 CLOSED 修复 bug' '4 OPEN 修复 bug' '5 CLOSED 其他 bug' '6 CLOSED 修复 docs'; do
+    set -- $row
+    dir=../tasks/20261218-15423$1
+    mkdir "$dir"
+    printf '# %s任务\n\n- STATUS: %s\n- PRIORITY: 1\n- TAGS: %s\n' "$3" "$2" "$4" >"$dir/TASK.md"
+done
+"$tama" ls -c --search 修复 -t bug --json >out
+python3 -c 'import json; assert [r["id"] for r in json.load(open("out", encoding="utf-8"))] == ["20261218-154233"]'
 mkdir ../tasks/20261218-154232
 echo broken >../tasks/20261218-154232/TASK.md
 status=0

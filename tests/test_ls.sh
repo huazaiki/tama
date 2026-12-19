@@ -44,6 +44,12 @@ task 9 OPEN 1 ''
 printf '%s\n' 20261218-154232 20261218-154233 20261218-154231 20261218-154230 >ids
 check 0 ls --ids -a -t bug --tag Bug
 cmp ids out
+check 0 ls --search 'ask ' -a -t bug --ids -t Bug
+cmp ids out
+check 0 ls --search 'sk 2' -c
+diff -u closed out
+check 0 ls --search Task -t bug -t Bug
+diff -u open out
 check 0 ls --closed --ids -t Bug
 printf '%s\n' 20261218-154232 | cmp - out
 check 0 ls --ids -t missing
@@ -61,6 +67,17 @@ for flag in -t --tag; do
     grep -q TAG err
     check 2 ls "$flag" ''
 done
+check 2 ls --search
+check 2 ls --search ''
+printf '# 修复 Login.* 问题\n\n- STATUS: OPEN\n- PRIORITY: 1\n- TAGS: marker\n\n正文内容\n' >../tasks/20261218-154239/TASK.md
+check 0 ls --search '复 Login.* 问' --ids
+echo 20261218-154239 | cmp - out
+for query in login 'Task.*' 正文 marker 20261218; do
+    check 0 ls --search "$query"
+    test ! -s out
+    check 0 ls --ids --search "$query"
+    test ! -s out
+done
 mkdir ../tasks/20261218-154234
 task 5 OPEN -1
 ln -s 20261218-154231 ../tasks/20261218-154236
@@ -70,5 +87,8 @@ grep -Fq "../tasks/20261218-154235/TASK.md:4: invalid PRIORITY" err
 for i in 4 6; do grep -F "../tasks/20261218-15423$i/TASK.md: " err >/dev/null; done
 check 1 ls --all -t bug --ids -t Bug
 cmp ids out
+grep -Fq "../tasks/20261218-154235/TASK.md:4: invalid PRIORITY" err
+check 1 ls --search 'Login.*' --ids
+echo 20261218-154239 | cmp - out
 grep -Fq "../tasks/20261218-154235/TASK.md:4: invalid PRIORITY" err
 echo "PASS: filtering, ordering and incomplete lists"

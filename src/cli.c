@@ -23,10 +23,11 @@ static const struct command_help commands[] = {
      "  -p, --priority N  Non-negative integer (default 100).\n"
      "  -t, --tag TAG     Repeat or separate tags with commas or spaces.\n"
      "  --                End options before a title starting with '-'.\n"},
-    {"ls", " [-c | -a] [-t TAG]... [--ids | --json]", "List open tasks by priority, newest first on ties.",
+    {"ls", " [-c | -a] [-t TAG]... [--search TEXT] [--ids | --json]", "List open tasks by priority, newest first on ties.",
      "  -c, --closed      List closed tasks only.\n"
      "  -a, --all         List both open and closed tasks.\n"
      "      --json        Print task summaries as a JSON array.\n"
+     "      --search TEXT Match a non-empty, case-sensitive literal substring of the title.\n"
      "      --ids         Print one full HUID per line.\n"
      "      --completion  Use alone to list all tasks as HUID, tab and title.\n"
      "  -t, --tag TAG     Match an exact, case-sensitive tag. Repeat to require all.\n"},
@@ -195,6 +196,10 @@ static int run_list(int argc, char **argv)
             options.format = json ? LIST_JSON : LIST_IDS;
         } else if (!strcmp(arg, "--completion")) {
             return usage_error("ls", "Use --completion alone.");
+        } else if (!strcmp(arg, "--search")) {
+            if (++i == argc || !*argv[i])
+                return usage_error("ls", "Expected non-empty TEXT after --search.");
+            options.search = argv[i];
         } else if (!strcmp(arg, "-t") || !strcmp(arg, "--tag")) {
             if (++i == argc || !*argv[i])
                 return usage_error("ls", "Expected TAG after -t or --tag.");
