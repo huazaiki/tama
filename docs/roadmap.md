@@ -1,5 +1,11 @@
 # tama 开发路线图
 
+## v0.3.0（尚未发布）
+
+`ls --json` 输出任务摘要数组，`ls --search` 按区分大小写的标题字面子串筛选。两者可与状态和标签筛选组合使用。根据[创建性能测量](new-performance.md)和[旧任务兼容性验证](huid-compatibility.md)，本版保留秒级 UTC HUID 和现有冲突重试机制。
+
+macOS 和 Linux（Docker 镜像 `gcc:14`，用户 `nobody`）均通过 `make check`、`make dist` 和 `make dist-check`。macOS 另已核对源码包 SHA-256 校验和。
+
 ## v0.2.0（尚未发布）
 
 `show`、`edit`、`open` 和 `close` 支持当前任务库内的任务目录或文档路径。`ls -t` 按标签精确筛选，重复指定时要求全部匹配。`new --id` 和 `ls --ids` 只输出完整 HUID。源码包附带 Bash、Zsh 和 Fish 的任务补全脚本及[启用说明](../README.md#shell-completion)。
