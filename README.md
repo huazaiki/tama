@@ -158,13 +158,13 @@ before changing compilers.
 
 ## Source releases
 
-Run `make dist` to create `build/tama-0.2.0.tar.gz` and its adjacent
+Run `make dist` to create `build/tama-0.3.0.tar.gz` and its adjacent
 `.sha256` file. Run `make dist-check` to verify the existing archive
 without rebuilding it. The check verifies the checksum, rejects a bundled
 `build/` directory and runs both test suites in a temporary directory.
 
 To check a trusted copy elsewhere, keep the checksum file beside it and run
-`make dist-check DIST_ARCHIVE=/path/to/tama-0.2.0.tar.gz`. The check runs
+`make dist-check DIST_ARCHIVE=/path/to/tama-0.3.0.tar.gz`. The check runs
 code from the archive.
 
 ## License
