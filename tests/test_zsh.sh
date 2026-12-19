@@ -8,6 +8,12 @@ ln -s "$1" "$tmp/tama"
 export PATH="$tmp:$PATH" HOME="$tmp" TERM=dumb
 cd "$tmp"
 mkdir -p tasks/20260101-000001 sub
+for lang in C.UTF-8 en_US.UTF-8; do
+    if [ "$(LC_ALL=$lang locale charmap 2>/dev/null)" = UTF-8 ]; then
+        export LC_ALL=$lang
+        break
+    fi
+done
 title='中文 task: * $(touch BAD)'
 printf '# %s\n\n- STATUS: OPEN\n- PRIORITY: 100\n- TAGS:\n\n' "$title" >tasks/20260101-000001/TASK.md
 mkdir tasks/20260201-000001
