@@ -516,14 +516,15 @@ cleanup:
     return 1;
 }
 
-int store_update(const char *id, enum task_status target)
+int store_update(const char *reference, enum task_status target)
 {
     size_t depth;
     int store = open_store(&depth);
     if (store < 0)
         return 1;
     struct document_handle handle;
-    int result = open_task(store, depth, id, &handle);
+    char id[16];
+    int result = resolve_task(store, reference, id) || open_task(store, depth, id, &handle);
     close(store);
     if (result)
         return result;

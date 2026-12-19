@@ -47,4 +47,7 @@ status=0
 "$tama" --help >&- 2>err || status=$?
 test "$status" = 1
 grep -F stdout err >/dev/null
+for cmd in open close; do
+    "$tama" "$cmd" --help | grep -Fq "TASK.md"
+done
 echo "PASS: help, diagnostics and exit codes"

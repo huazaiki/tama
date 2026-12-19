@@ -14,7 +14,7 @@ struct command_help {
     const char *name, *arguments, *description, *details;
 };
 
-static const char huid_help[] = "Use a full HUID in YYYYMMDD-HHMMSS format.\n";
+static const char task_help[] = "Use a full HUID, task directory or TASK.md in the current task store.\n";
 
 static const struct command_help commands[] = {
     {"init", "", "Initialize tasks/ in the current directory.", ""},
@@ -26,11 +26,11 @@ static const struct command_help commands[] = {
      "  -c, --closed      List closed tasks only.\n"
      "  -a, --all         List both open and closed tasks.\n"
      "  -t, --tag TAG     Match an exact, case-sensitive tag. Repeat to require all.\n"},
-    {"show", " <HUID|PATH>", "Print the original Markdown document.", "Use a full HUID, task directory or TASK.md in the current task store.\n"},
+    {"show", " <HUID|PATH>", "Print the original Markdown document.", task_help},
     {"edit", " <HUID|PATH>", "Edit the task, even if its Markdown is invalid.",
      "Use a full HUID, task directory or TASK.md in the current task store.\nUses TAMA_EDITOR, then EDITOR, then vi.\n"},
-    {"open", " <HUID>", "Reopen a task.", huid_help},
-    {"close", " <HUID>", "Mark a task as closed.", huid_help},
+    {"open", " <HUID|PATH>", "Reopen a task.", task_help},
+    {"close", " <HUID|PATH>", "Mark a task as closed.", task_help},
     {"uninstall", " [--yes]", "Remove this verified installation.",
      "  --yes  Skip confirmation. Task stores are preserved.\n"},
     {"help", "", "Show this help.", ""}
@@ -217,17 +217,14 @@ int cli_run(int argc, char **argv)
     if (!strcmp(command, "show") || !strcmp(command, "edit") ||
         !strcmp(command, "open") || !strcmp(command, "close")) {
         int index = argc == 4 && !strcmp(argv[2], "--") ? 3 : 2;
-        int paths = !strcmp(command, "show") || !strcmp(command, "edit");
-        if (argc == index + 1 &&
-            (valid_id(argv[index]) || (paths && strchr(argv[index], '/')))) {
+        if (argc == index + 1 && (valid_id(argv[index]) || strchr(argv[index], '/'))) {
             if (!strcmp(command, "show"))
                 return store_show(argv[index]);
             if (!strcmp(command, "edit"))
                 return store_edit(argv[index]);
             return store_update(argv[index], !strcmp(command, "open") ? STATUS_OPEN : STATUS_CLOSED);
         }
-        return usage_error(command, paths ? "Expected one full HUID or task path." :
-                                    "Expected one full HUID (YYYYMMDD-HHMMSS).");
+        return usage_error(command, "Expected one full HUID or task path.");
     }
     if (!strcmp(command, "init") || !strcmp(command, "help") ||
         !strcmp(command, "--version") || is_help(command))
