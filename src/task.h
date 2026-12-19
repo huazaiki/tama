@@ -3,10 +3,17 @@
 
 #include <sys/types.h>
 
+enum {
+    HUID_DATE_LENGTH = 8,
+    HUID_TIME_OFFSET = HUID_DATE_LENGTH + 1,
+    HUID_TIME_LENGTH = 6,
+    HUID_LENGTH = HUID_TIME_OFFSET + HUID_TIME_LENGTH
+};
+
 enum task_status { STATUS_UNSET, STATUS_OPEN, STATUS_CLOSED };
 
 struct task {
-    char id[16];
+    char id[HUID_LENGTH + 1];
     enum task_status status;
     off_t status_offset;
     char *title, *priority, *tags;

@@ -15,6 +15,11 @@ terminal() {
     esac
     test "$(cat status)" = "${2:-0}"
 }
+# Separate script's initial EOF echo on macOS and disable LF conversion.
+terminal_bytes() {
+    terminal "stty -opost && echo && $1" "${2:-0}"
+    tail -n +2 tty >actual
+}
 color() {
     grep -F "$esc[${1}m$2" tty >/dev/null
 }
@@ -44,37 +49,57 @@ tasks/
 └── 2025-11-19
     └── 12:19:00 OPEN [P:1] November
 END
-terminal 'stty -opost && echo && NO_COLOR=1 "$tama" ls -a'
-tail -n +2 tty | diff -u expected -
+terminal_bytes 'NO_COLOR=1 "$tama" ls -a'
+diff -u expected actual
 terminal '"$tama" ls -a'
 color 90 'tasks/'
 color 90 '├── '
 color 36 '2026-12-19'
 color 90 '│   └── '
 color 36 '23:59:59'
-terminal 'stty -opost && echo && "$tama" ls 99999999'
-tail -n +2 tty | cmp /dev/null -
-terminal 'stty -opost && echo && "$tama" ls 1219 --ids -a'
+terminal_bytes '"$tama" ls 99999999'
+cmp /dev/null actual
+terminal_bytes '"$tama" ls 1219 --ids -a'
 printf '%s\n' 20251219-123456 20261219-000002 20261219-000001 20261219-235959 >ids
-tail -n +2 tty | cmp ids -
-terminal 'stty -opost && echo && "$tama" ls 1119 | cat'
+cmp ids actual
+terminal_bytes '"$tama" ls 1119 | cat'
 echo 'tasks/20251119-121900/TASK.md:1: OPEN [P:1] [] November' >flat
-tail -n +2 tty | cmp flat -
+cmp flat actual
 "$tama" ls --json 1219 >json
-terminal 'stty -opost && echo && "$tama" ls --json 1219'
-tail -n +2 tty | cmp json -
+terminal_bytes '"$tama" ls --json 1219'
+cmp json actual
 "$tama" ls --completion >completion
-terminal 'stty -opost && echo && "$tama" ls --completion'
-tail -n +2 tty | cmp completion -
+terminal_bytes '"$tama" ls --completion'
+cmp completion actual
 mkdir tasks/20200101-000000
-terminal 'stty -opost && echo && (cd sub/deep && NO_COLOR=1 "$tama" ls 1119 2>err)' 1
+terminal_bytes '(cd sub/deep && NO_COLOR=1 "$tama" ls 1119 2>err)' 1
 grep -Fq 20200101 sub/deep/err
 cat >expected <<END
 ../../tasks/
 └── 2025-11-19
     └── 12:19:00 OPEN [P:1] November
 END
-tail -n +2 tty | diff -u expected -
+diff -u expected actual
+cd ..
+mkdir -p filters/tasks
+cd filters
+task 20261219-101112 'Fix parser' CLOSED 10 bug
+task 20261218-101112 'Fix parser' CLOSED 10 bug
+task 20261219-101113 'Review parser' CLOSED 10 bug
+task 20261219-101114 'Fix parser' OPEN 10 bug
+task 20261219-101115 'Fix parser' CLOSED 10 docs
+"$tama" ls 1219 --closed -t bug --search Fix >out 2>err
+test ! -s err
+echo 'tasks/20261219-101112/TASK.md:1: CLOSED [P:10] [bug] Fix parser' >expected
+diff -u expected out
+terminal_bytes 'NO_COLOR=1 "$tama" ls 1219 --closed -t bug --search Fix 2>err'
+test ! -s err
+cat >expected <<END
+tasks/
+└── 2026-12-19
+    └── 10:11:12 CLOSED [P:10] [bug] Fix parser
+END
+diff -u expected actual
 cd ..
 terminal '"$tama" init'
 color 32 'Initialize Successfully.'
@@ -91,12 +116,11 @@ terminal '"$tama" show "$id"'
 plain tty
 printf '%s\n' "$id" >expected
 "$tama" ls --ids | cmp expected -
-# Separate script's initial EOF echo on macOS and disable LF conversion.
-terminal 'stty -opost && echo && "$tama" ls --ids'
-tail -n +2 tty | cmp expected -
+terminal_bytes '"$tama" ls --ids'
+cmp expected actual
 "$tama" ls --json >expected
-terminal 'stty -opost && echo && "$tama" ls --json'
-tail -n +2 tty | cmp expected -
+terminal_bytes '"$tama" ls --json'
+cmp expected actual
 terminal '"$tama" ls'
 color 90 'tasks/'
 color 32 OPEN

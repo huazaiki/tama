@@ -120,7 +120,7 @@ void print_tree_day(const struct task *tasks, size_t count, int last)
     printf("%s%s%s%.4s-%.2s-%.2s%s\n", branch, last ? "└── " : "├── ",
            stamp, date, date + 4, date + 6, end);
     for (size_t i = 0; i < count; ++i) {
-        const char *time = tasks[i].id + 9;
+        const char *time = tasks[i].id + HUID_TIME_OFFSET;
         printf("%s%s%s%s%.2s:%.2s:%.2s%s ", branch, last ? "    " : "│   ",
                i + 1 == count ? "└── " : "├── ", stamp, time, time + 2, time + 4, end);
         print_fields(tasks + i, 1, color);

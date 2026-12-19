@@ -145,7 +145,7 @@ static int reserve_id(int store, char *id, size_t size)
         time_t now = time(NULL);
         struct tm utc;
         if (now == (time_t)-1 || !gmtime_r(&now, &utc) ||
-            strftime(id, size, "%Y%m%d-%H%M%S", &utc) != 15) {
+            strftime(id, size, "%Y%m%d-%H%M%S", &utc) != HUID_LENGTH) {
             print_error("Cannot generate UTC task ID.");
             return 1;
         }
@@ -197,7 +197,7 @@ int store_new(const char *document, int id_only)
     if (store < 0)
         return 1;
 
-    char id[16];
+    char id[HUID_LENGTH + 1];
     int result = reserve_id(store, id, sizeof id);
     if (!result) {
         int task = openat(store, id, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
@@ -217,8 +217,9 @@ int store_new(const char *document, int id_only)
 
 int valid_id(const char *id)
 {
-    return strlen(id) == 15 && id[8] == '-' &&
-           strspn(id, "0123456789") == 8 && strspn(id + 9, "0123456789") == 6;
+    return strlen(id) == HUID_LENGTH && id[HUID_DATE_LENGTH] == '-' &&
+           strspn(id, "0123456789") == HUID_DATE_LENGTH &&
+           strspn(id + HUID_TIME_OFFSET, "0123456789") == HUID_TIME_LENGTH;
 }
 
 static FILE *read_document(int dir)
@@ -298,7 +299,7 @@ static int read_task(int store, size_t depth, const char *id, struct task *task,
     return 1;
 }
 
-static int task_directory_id(int store, int dir, char id[16])
+static int task_directory_id(int store, int dir, char id[HUID_LENGTH + 1])
 {
     struct stat target;
     if (fstat(dir, &target))
@@ -328,7 +329,7 @@ static int task_directory_id(int store, int dir, char id[16])
 }
 
 // Walk every component, including those before "..". open_task checks TASK.md.
-static int resolve_task(int store, const char *target, char id[16])
+static int resolve_task(int store, const char *target, char id[HUID_LENGTH + 1])
 {
     if (valid_id(target)) {
         strcpy(id, target);
@@ -366,7 +367,7 @@ int store_show(const char *target)
     if (store < 0)
         return 1;
     struct task task = {0};
-    char id[16];
+    char id[HUID_LENGTH + 1];
     int result = resolve_task(store, target, id) || read_task(store, depth, id, &task, 1);
     task_free(&task);
     close(store);
@@ -389,9 +390,9 @@ static int matches(const struct task *task, struct list_options options)
         (options.filter == CLOSED_ONLY && task->status != STATUS_CLOSED))
         return 0;
     if (options.date) {
-        char date[9];
-        memcpy(date, task->id, 8);
-        date[8] = '\0';
+        char date[HUID_DATE_LENGTH + 1];
+        memcpy(date, task->id, HUID_DATE_LENGTH);
+        date[HUID_DATE_LENGTH] = '\0';
         if (!strstr(date, options.date))
             return 0;
     }
@@ -403,10 +404,14 @@ static int matches(const struct task *task, struct list_options options)
     return 1;
 }
 
-static int compare_dates(const void *left, const void *right)
+static int compare_days(const struct task *a, const struct task *b)
 {
-    const struct task *a = left, *b = right;
-    int order = strncmp(b->id, a->id, 8);
+    return strncmp(b->id, a->id, HUID_DATE_LENGTH);
+}
+
+static int compare_tree_tasks(const void *left, const void *right)
+{
+    int order = compare_days(left, right);
     return order ? order : compare_tasks(left, right);
 }
 
@@ -461,13 +466,13 @@ int store_list(struct list_options options)
     closedir(dir);
     int tree = options.format == LIST_ROWS && terminal_tree();
     if (count > 1)
-        qsort(tasks, count, sizeof *tasks, tree ? compare_dates : compare_tasks);
+        qsort(tasks, count, sizeof *tasks, tree ? compare_tree_tasks : compare_tasks);
     if (tree) {
         if (count)
             print_tree_root(depth);
         for (size_t start = 0, end; start < count; start = end) {
             end = start + 1;
-            while (end < count && !strncmp(tasks[start].id, tasks[end].id, 8))
+            while (end < count && !compare_days(tasks + start, tasks + end))
                 ++end;
             print_tree_day(tasks + start, end - start, end == count);
         }
@@ -570,7 +575,7 @@ int store_update(const char *reference, enum task_status target)
     if (store < 0)
         return 1;
     struct document_handle handle;
-    char id[16];
+    char id[HUID_LENGTH + 1];
     int result = resolve_task(store, reference, id) || open_task(store, depth, id, &handle);
     close(store);
     if (result)
@@ -604,7 +609,7 @@ int store_edit(const char *target)
     if (store < 0)
         return 1;
     struct document_handle handle;
-    char id[16];
+    char id[HUID_LENGTH + 1];
     int result = resolve_task(store, target, id) || open_task(store, depth, id, &handle);
     close(store);
     if (result)

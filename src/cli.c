@@ -211,7 +211,7 @@ static int run_list(int argc, char **argv)
             options.tags[options.tag_count++] = argv[i];
         } else if (*arg != '-') {
             size_t digits = strspn(arg, "0123456789");
-            if (options.date || !digits || digits > 8 || arg[digits])
+            if (options.date || !digits || digits > HUID_DATE_LENGTH || arg[digits])
                 return usage_error("ls", "Expected one date fragment of 1 to 8 ASCII digits.");
             options.date = arg;
         } else {
