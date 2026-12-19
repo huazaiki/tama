@@ -3,6 +3,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+const char *task_next_tag(const char **cursor, size_t *length)
+{
+    const char separators[] = ", \t\r\n\v\f";
+    const char *tag = *cursor + strspn(*cursor, separators);
+    *length = strcspn(tag, separators);
+    *cursor = tag + *length;
+    return *length ? tag : NULL;
+}
+
 void task_free(struct task *task)
 {
     free(task->title);

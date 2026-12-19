@@ -298,8 +298,36 @@ static int read_task(int store, size_t depth, const char *id, struct task *task,
     return 1;
 }
 
-// Walk each parent separately so even links followed by ".." are rejected.
-// open_task checks the final HUID directory and document without following links.
+static int task_directory_id(int store, int dir, char id[16])
+{
+    struct stat target;
+    if (fstat(dir, &target))
+        return 0;
+    int fd = openat(store, ".", O_RDONLY | O_DIRECTORY);
+    if (fd < 0)
+        return 0;
+    DIR *entries = fdopendir(fd);
+    if (!entries) {
+        close(fd);
+        return 0;
+    }
+    int found = 0;
+    struct dirent *entry;
+    while ((entry = readdir(entries))) {
+        struct stat candidate;
+        if (valid_id(entry->d_name) &&
+            !fstatat(store, entry->d_name, &candidate, AT_SYMLINK_NOFOLLOW) &&
+            same_file(target, candidate)) {
+            strcpy(id, entry->d_name);
+            found = 1;
+            break;
+        }
+    }
+    closedir(entries);
+    return found;
+}
+
+// Walk every component, including those before "..". open_task checks TASK.md.
 static int resolve_task(int store, const char *target, char id[16])
 {
     if (valid_id(target)) {
@@ -309,36 +337,22 @@ static int resolve_task(int store, const char *target, char id[16])
     char *path = strdup(target);
     if (!path)
         return fail(target);
-    size_t end = strlen(path);
-    while (end && path[end - 1] == '/')
-        path[--end] = '\0';
-    char *slash = strrchr(path, '/');
-    if (slash && !strcmp(slash + 1, "TASK.md") && !target[end]) {
-        *slash = '\0';
-        slash = strrchr(path, '/');
+    char *leaf = strrchr(path, '/');
+    leaf = leaf ? leaf + 1 : path;
+    if (!strcmp(leaf, "TASK.md"))
+        *leaf = '\0';
+    int flags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW;
+    int dir = open(target[0] == '/' ? "/" : ".", flags);
+    char *state = NULL;
+    for (char *part = strtok_r(path, "/", &state); dir >= 0 && part;
+         part = strtok_r(NULL, "/", &state)) {
+        int next = openat(dir, part, flags);
+        close(dir);
+        dir = next;
     }
-    const char *name = slash ? slash + 1 : path;
-    int matches = 0;
-    if (valid_id(name)) {
-        strcpy(id, name);
-        if (slash)
-            *slash = '\0';
-        int flags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW;
-        int dir = open(target[0] == '/' ? "/" : ".", flags);
-        char *state = NULL;
-        for (char *part = slash ? strtok_r(path, "/", &state) : NULL;
-             dir >= 0 && part; part = strtok_r(NULL, "/", &state)) {
-            int next = openat(dir, part, flags);
-            close(dir);
-            dir = next;
-        }
-        if (dir >= 0) {
-            struct stat parent, current;
-            matches = !fstat(dir, &parent) && !fstat(store, &current) &&
-                      same_file(parent, current);
-            close(dir);
-        }
-    }
+    int matches = dir >= 0 && task_directory_id(store, dir, id);
+    if (dir >= 0)
+        close(dir);
     free(path);
     if (!matches)
         path_error(target, "Expected a task directory or TASK.md in the current task store.");
@@ -361,16 +375,11 @@ int store_show(const char *target)
 
 static int has_tag(const char *tags, const char *wanted)
 {
-    const char separators[] = ", \t\r\n\v\f";
-    size_t length = strlen(wanted);
-    const char *tag = tags + strspn(tags, separators);
-    while (*tag) {
-        size_t n = strcspn(tag, separators);
+    size_t n, length = strlen(wanted);
+    const char *tag;
+    while ((tag = task_next_tag(&tags, &n)))
         if (n == length && !memcmp(tag, wanted, n))
             return 1;
-        tag += n;
-        tag += strspn(tag, separators);
-    }
     return 0;
 }
 
