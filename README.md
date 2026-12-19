@@ -62,6 +62,24 @@ Task commands search upward for the nearest `tasks/`, stopping at the Git
 root if present. tama never stages or commits files. Include `tasks/` in
 version control if you want to share the tasks.
 
+The `show`, `edit`, `close` and `open` commands also accept a task directory
+or its `TASK.md` file in the current store. Paths can be relative or absolute.
+
+```sh
+tama show tasks/20261218-154230/
+tama edit tasks/20261218-154230/TASK.md
+tama ls --all -t bug --tag auth
+```
+
+Each `-t` or `--tag` filter requires an exact, case-sensitive match. The last
+example lists open and closed tasks that have both tags.
+
+## Shell completion
+
+For setup instructions, see [Bash](completions/bash.md),
+[Zsh](completions/zsh.md) or [Fish](completions/fish.md). Complete a task
+ID after `show`, `edit`, `open` or `close`. Candidates include closed tasks.
+
 ## Edit a task
 
 ```markdown
@@ -95,7 +113,16 @@ status, restore write permission first.
 
 ## Scripts
 
-`new` and `show` always emit plain paths and original Markdown respectively.
+By default, `new` prints the document path. Use `new --id` to capture the
+full HUID. Use `ls --ids` for one HUID per line in the usual list order.
+
+```sh
+id=$(tama new --id -t bug Fix logout) && tama show "$id"
+tama ls --ids -t bug
+```
+
+`show` prints the original Markdown. Shell scripts can run `ls --completion`
+alone to read all tasks as one HUID and title per line, separated by a tab.
 Colors are enabled only on terminal streams. Set `NO_COLOR=1` to disable them.
 Exit codes are 0 for success, 1 for execution errors and 2 for invalid usage.
 If a task is damaged, `ls` prints valid matches, reports errors on stderr and

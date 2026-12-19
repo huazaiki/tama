@@ -18,6 +18,7 @@ for cmd in init new ls show edit open close uninstall; do
     grep -F "Usage: tama $cmd" long >/dev/null
 done
 "$tama" new --help | grep -q -- '--priority'
+"$tama" ls -h | grep -q -- "--ids"
 "$tama" ls -h | grep -q -- "--tag TAG"
 "$tama" ls -h | grep -q -- '--closed'
 test ! -e tasks
@@ -47,4 +48,7 @@ status=0
 "$tama" --help >&- 2>err || status=$?
 test "$status" = 1
 grep -F stdout err >/dev/null
+for cmd in open close; do
+    "$tama" "$cmd" --help | grep -Fq "TASK.md"
+done
 echo "PASS: help, diagnostics and exit codes"

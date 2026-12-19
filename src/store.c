@@ -172,12 +172,14 @@ static int open_store(size_t *depth)
     return store;
 }
 
-static int task_feedback(size_t depth, const char *id, const char *message)
+static int task_feedback(size_t depth, const char *id, const char *message, int id_only)
 {
     // The task is committed. Report a broken pipe as a feedback failure.
     signal(SIGPIPE, SIG_IGN);
     if (message)
         print_success(message);
+    else if (id_only)
+        puts(id);
     else {
         task_path(stdout, depth, id);
         puts("");
@@ -188,7 +190,7 @@ static int task_feedback(size_t depth, const char *id, const char *message)
     return 1;
 }
 
-int store_new(const char *document)
+int store_new(const char *document, int id_only)
 {
     size_t depth;
     int store = open_store(&depth);
@@ -210,7 +212,7 @@ int store_new(const char *document)
             close(task);
     }
     close(store);
-    return result ? result : task_feedback(depth, id, NULL);
+    return result ? result : task_feedback(depth, id, NULL, id_only);
 }
 
 int valid_id(const char *id)
@@ -435,7 +437,9 @@ int store_list(struct list_options options)
     if (count > 1)
         qsort(tasks, count, sizeof *tasks, compare_tasks);
     for (size_t i = 0; i < count; ++i) {
-        if (options.completion)
+        if (options.format == LIST_IDS)
+            puts(tasks[i].id);
+        else if (options.format == LIST_COMPLETION)
             print_completion(&tasks[i]);
         else
             print_task(depth, &tasks[i]);
@@ -519,14 +523,15 @@ cleanup:
     return 1;
 }
 
-int store_update(const char *id, enum task_status target)
+int store_update(const char *reference, enum task_status target)
 {
     size_t depth;
     int store = open_store(&depth);
     if (store < 0)
         return 1;
     struct document_handle handle;
-    int result = open_task(store, depth, id, &handle);
+    char id[16];
+    int result = resolve_task(store, reference, id) || open_task(store, depth, id, &handle);
     close(store);
     if (result)
         return result;
@@ -549,7 +554,7 @@ int store_update(const char *id, enum task_status target)
     }
     task_free(&task);
     close_task(&handle);
-    return result ? result : task_feedback(depth, id, message);
+    return result ? result : task_feedback(depth, id, message, 0);
 }
 
 int store_edit(const char *target)

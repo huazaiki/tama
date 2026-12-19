@@ -34,6 +34,11 @@ set -- tasks/*/TASK.md
 export id=$(basename "$(dirname "$1")")
 terminal '"$tama" show "$id"'
 plain tty
+printf '%s\n' "$id" >expected
+"$tama" ls --ids | cmp expected -
+# Separate script's initial EOF echo on macOS and disable LF conversion.
+terminal 'stty -opost && echo && "$tama" ls --ids'
+tail -n +2 tty | cmp expected -
 terminal '"$tama" ls'
 color 36 "tasks/$id/TASK.md"
 color 32 OPEN

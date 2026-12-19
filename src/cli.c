@@ -14,24 +14,26 @@ struct command_help {
     const char *name, *arguments, *description, *details;
 };
 
-static const char huid_help[] = "Use a full HUID in YYYYMMDD-HHMMSS format.\n";
+static const char task_help[] = "Use a full HUID, task directory or TASK.md in the current task store.\n";
 
 static const struct command_help commands[] = {
     {"init", "", "Initialize tasks/ in the current directory.", ""},
-    {"new", " [-p N] [-t TAG]... [--] <title>...", "Create an open task and print its path.",
+    {"new", " [--id] [-p N] [-t TAG]... [--] <title>...", "Create an open task and print its path by default.",
+     "  --id             Print only the full HUID instead of the path.\n"
      "  -p, --priority N  Non-negative integer (default 100).\n"
      "  -t, --tag TAG     Repeat or separate tags with commas or spaces.\n"
      "  --                End options before a title starting with '-'.\n"},
-    {"ls", " [-c | -a] [-t TAG]...", "List open tasks by priority, newest first on ties.",
+    {"ls", " [-c | -a] [-t TAG]... [--ids]", "List open tasks by priority, newest first on ties.",
      "  -c, --closed      List closed tasks only.\n"
      "  -a, --all         List both open and closed tasks.\n"
+     "      --ids         Print one full HUID per line.\n"
      "      --completion  Use alone to list all tasks as HUID, tab and title.\n"
      "  -t, --tag TAG     Match an exact, case-sensitive tag. Repeat to require all.\n"},
-    {"show", " <HUID|PATH>", "Print the original Markdown document.", "Use a full HUID, task directory or TASK.md in the current task store.\n"},
+    {"show", " <HUID|PATH>", "Print the original Markdown document.", task_help},
     {"edit", " <HUID|PATH>", "Edit the task, even if its Markdown is invalid.",
      "Use a full HUID, task directory or TASK.md in the current task store.\nUses TAMA_EDITOR, then EDITOR, then vi.\n"},
-    {"open", " <HUID>", "Reopen a task.", huid_help},
-    {"close", " <HUID>", "Mark a task as closed.", huid_help},
+    {"open", " <HUID|PATH>", "Reopen a task.", task_help},
+    {"close", " <HUID|PATH>", "Mark a task as closed.", task_help},
     {"uninstall", " [--yes]", "Remove this verified installation.",
      "  --yes  Skip confirmation. Task stores are preserved.\n"},
     {"help", "", "Show this help.", ""}
@@ -81,6 +83,7 @@ static int help(const char *name)
 
 static int run_new(int argc, char **argv)
 {
+    int id_only = 0;
     const char *priority = NULL;
     char **tags = NULL;
     size_t count = 0;
@@ -94,6 +97,10 @@ static int run_new(int argc, char **argv)
         if (is_help(option)) {
             free(tags);
             return help("new");
+        }
+        if (!strcmp(option, "--id")) {
+            id_only = 1;
+            continue;
         }
         if (i == argc) {
             reason = "Unknown option or missing option value.";
@@ -151,7 +158,7 @@ static int run_new(int argc, char **argv)
         goto done;
     }
     free(tags);
-    result = store_new(document);
+    result = store_new(document, id_only);
     free(document);
     return result;
 
@@ -168,7 +175,7 @@ static int run_list(int argc, char **argv)
     // Reuse consumed argument slots for tag values.
     struct list_options options = {.filter = OPEN_ONLY, .tags = argv};
     if (argc == 1 && !strcmp(argv[0], "--completion"))
-        return store_list((struct list_options){.filter = ALL_TASKS, .completion = 1});
+        return store_list((struct list_options){.filter = ALL_TASKS, .format = LIST_COMPLETION});
     for (int i = 0; i < argc; ++i) {
         const char *arg = argv[i];
         if (is_help(arg))
@@ -179,6 +186,8 @@ static int run_list(int argc, char **argv)
             options.filter = ALL_TASKS;
         else if ((!strcmp(arg, "-c") || !strcmp(arg, "--closed")) && options.filter != ALL_TASKS)
             options.filter = CLOSED_ONLY;
+        else if (!strcmp(arg, "--ids"))
+            options.format = LIST_IDS;
         else if (!strcmp(arg, "-t") || !strcmp(arg, "--tag")) {
             if (++i == argc || !*argv[i])
                 return usage_error("ls", "Expected TAG after -t or --tag.");
@@ -220,17 +229,14 @@ int cli_run(int argc, char **argv)
     if (!strcmp(command, "show") || !strcmp(command, "edit") ||
         !strcmp(command, "open") || !strcmp(command, "close")) {
         int index = argc == 4 && !strcmp(argv[2], "--") ? 3 : 2;
-        int paths = !strcmp(command, "show") || !strcmp(command, "edit");
-        if (argc == index + 1 &&
-            (valid_id(argv[index]) || (paths && strchr(argv[index], '/')))) {
+        if (argc == index + 1 && (valid_id(argv[index]) || strchr(argv[index], '/'))) {
             if (!strcmp(command, "show"))
                 return store_show(argv[index]);
             if (!strcmp(command, "edit"))
                 return store_edit(argv[index]);
             return store_update(argv[index], !strcmp(command, "open") ? STATUS_OPEN : STATUS_CLOSED);
         }
-        return usage_error(command, paths ? "Expected one full HUID or task path." :
-                                    "Expected one full HUID (YYYYMMDD-HHMMSS).");
+        return usage_error(command, "Expected one full HUID or task path.");
     }
     if (!strcmp(command, "init") || !strcmp(command, "help") ||
         !strcmp(command, "--version") || is_help(command))

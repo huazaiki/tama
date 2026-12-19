@@ -1,0 +1,16 @@
+#compdef tama
+
+(( CURRENT == 3 )) || return 1
+case $words[2] in
+    show|edit|open|close) ;;
+    *) return 1 ;;
+esac
+
+local id title
+local -a ids descriptions
+while IFS=$'\t' read -r id title; do
+    ids+=("$id")
+    descriptions+=("$id  $title")
+done < <(tama ls --completion 2>/dev/null)
+(( $#ids )) || return 1
+compadd -d descriptions -a ids

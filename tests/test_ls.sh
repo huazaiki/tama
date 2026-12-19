@@ -41,6 +41,15 @@ check 2 ls --all -c
 task 7 OPEN 1 bug
 task 8 OPEN 1 debug,Bug
 task 9 OPEN 1 ''
+printf '%s\n' 20261218-154232 20261218-154233 20261218-154231 20261218-154230 >ids
+check 0 ls --ids -a -t bug --tag Bug
+cmp ids out
+check 0 ls --closed --ids -t Bug
+printf '%s\n' 20261218-154232 | cmp - out
+check 0 ls --ids -t missing
+test ! -s out
+check 2 ls --completion --ids
+check 2 ls --ids --completion
 check 0 ls --tag Bug -c -t bug
 diff -u closed out
 check 0 ls --all -t BUG
@@ -59,4 +68,7 @@ check 1 ls --all -t bug -t Bug
 diff -u all out
 grep -Fq "../tasks/20261218-154235/TASK.md:4: invalid PRIORITY" err
 for i in 4 6; do grep -F "../tasks/20261218-15423$i/TASK.md: " err >/dev/null; done
+check 1 ls --all -t bug --ids -t Bug
+cmp ids out
+grep -Fq "../tasks/20261218-154235/TASK.md:4: invalid PRIORITY" err
 echo "PASS: filtering, ordering and incomplete lists"
