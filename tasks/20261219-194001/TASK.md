@@ -1,6 +1,6 @@
 # 统一使用 tama --help 查看全局帮助
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: ready-for-agent
 

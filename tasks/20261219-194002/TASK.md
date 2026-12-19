@@ -1,6 +1,6 @@
 # 将中英文 README 整理为使用指南并拆出开发文档
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 100
 - TAGS: ready-for-agent
 
