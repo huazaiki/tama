@@ -18,7 +18,8 @@ static const char task_help[] = "Use a full HUID, task directory or TASK.md in t
 
 static const struct command_help commands[] = {
     {"init", "", "Initialize tasks/ in the current directory.", ""},
-    {"new", " [-p N] [-t TAG]... [--] <title>...", "Create an open task and print its path.",
+    {"new", " [--id] [-p N] [-t TAG]... [--] <title>...", "Create an open task and print its path by default.",
+     "  --id             Print only the full HUID instead of the path.\n"
      "  -p, --priority N  Non-negative integer (default 100).\n"
      "  -t, --tag TAG     Repeat or separate tags with commas or spaces.\n"
      "  --                End options before a title starting with '-'.\n"},
@@ -82,6 +83,7 @@ static int help(const char *name)
 
 static int run_new(int argc, char **argv)
 {
+    int id_only = 0;
     const char *priority = NULL;
     char **tags = NULL;
     size_t count = 0;
@@ -95,6 +97,10 @@ static int run_new(int argc, char **argv)
         if (is_help(option)) {
             free(tags);
             return help("new");
+        }
+        if (!strcmp(option, "--id")) {
+            id_only = 1;
+            continue;
         }
         if (i == argc) {
             reason = "Unknown option or missing option value.";
@@ -152,7 +158,7 @@ static int run_new(int argc, char **argv)
         goto done;
     }
     free(tags);
-    result = store_new(document);
+    result = store_new(document, id_only);
     free(document);
     return result;
 

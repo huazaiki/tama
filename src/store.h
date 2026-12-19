@@ -3,7 +3,7 @@
 #include "task.h"
 
 int store_init(void);
-int store_new(const char *document);
+int store_new(const char *document, int id_only);
 
 int valid_id(const char *id);
 int store_edit(const char *id);

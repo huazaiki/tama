@@ -172,12 +172,14 @@ static int open_store(size_t *depth)
     return store;
 }
 
-static int task_feedback(size_t depth, const char *id, const char *message)
+static int task_feedback(size_t depth, const char *id, const char *message, int id_only)
 {
     // The task is committed. Report a broken pipe as a feedback failure.
     signal(SIGPIPE, SIG_IGN);
     if (message)
         print_success(message);
+    else if (id_only)
+        puts(id);
     else {
         task_path(stdout, depth, id);
         puts("");
@@ -188,7 +190,7 @@ static int task_feedback(size_t depth, const char *id, const char *message)
     return 1;
 }
 
-int store_new(const char *document)
+int store_new(const char *document, int id_only)
 {
     size_t depth;
     int store = open_store(&depth);
@@ -210,7 +212,7 @@ int store_new(const char *document)
             close(task);
     }
     close(store);
-    return result ? result : task_feedback(depth, id, NULL);
+    return result ? result : task_feedback(depth, id, NULL, id_only);
 }
 
 int valid_id(const char *id)
@@ -552,7 +554,7 @@ int store_update(const char *reference, enum task_status target)
     }
     task_free(&task);
     close_task(&handle);
-    return result ? result : task_feedback(depth, id, message);
+    return result ? result : task_feedback(depth, id, message, 0);
 }
 
 int store_edit(const char *target)
