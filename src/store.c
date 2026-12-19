@@ -298,14 +298,62 @@ static int read_task(int store, size_t depth, const char *id, struct task *task,
     return 1;
 }
 
-int store_show(const char *id)
+// Walk each parent separately so even links followed by ".." are rejected.
+// open_task checks the final HUID directory and document without following links.
+static int resolve_task(int store, const char *target, char id[16])
+{
+    if (valid_id(target)) {
+        strcpy(id, target);
+        return 0;
+    }
+    char *path = strdup(target);
+    if (!path)
+        return fail(target);
+    size_t end = strlen(path);
+    while (end && path[end - 1] == '/')
+        path[--end] = '\0';
+    char *slash = strrchr(path, '/');
+    if (slash && !strcmp(slash + 1, "TASK.md") && !target[end]) {
+        *slash = '\0';
+        slash = strrchr(path, '/');
+    }
+    const char *name = slash ? slash + 1 : path;
+    int matches = 0;
+    if (valid_id(name)) {
+        strcpy(id, name);
+        if (slash)
+            *slash = '\0';
+        int flags = O_RDONLY | O_DIRECTORY | O_NOFOLLOW;
+        int dir = open(target[0] == '/' ? "/" : ".", flags);
+        char *state = NULL;
+        for (char *part = slash ? strtok_r(path, "/", &state) : NULL;
+             dir >= 0 && part; part = strtok_r(NULL, "/", &state)) {
+            int next = openat(dir, part, flags);
+            close(dir);
+            dir = next;
+        }
+        if (dir >= 0) {
+            struct stat parent, current;
+            matches = !fstat(dir, &parent) && !fstat(store, &current) &&
+                      same_file(parent, current);
+            close(dir);
+        }
+    }
+    free(path);
+    if (!matches)
+        path_error(target, "Expected a task directory or TASK.md in the current task store.");
+    return !matches;
+}
+
+int store_show(const char *target)
 {
     size_t depth;
     int store = open_store(&depth);
     if (store < 0)
         return 1;
     struct task task = {0};
-    int result = read_task(store, depth, id, &task, 1);
+    char id[16];
+    int result = resolve_task(store, target, id) || read_task(store, depth, id, &task, 1);
     task_free(&task);
     close(store);
     return result;
@@ -478,14 +526,15 @@ int store_update(const char *id, enum task_status target)
     return result ? result : task_feedback(depth, id, message, 0);
 }
 
-int store_edit(const char *id)
+int store_edit(const char *target)
 {
     size_t depth;
     int store = open_store(&depth);
     if (store < 0)
         return 1;
     struct document_handle handle;
-    int result = open_task(store, depth, id, &handle);
+    char id[16];
+    int result = resolve_task(store, target, id) || open_task(store, depth, id, &handle);
     close(store);
     if (result)
         return result;
