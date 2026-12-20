@@ -51,6 +51,8 @@ static int create_file(int dir, const char *name, const void *data, size_t size)
         errno = saved;
         return -1;
     }
+    // Let write() report EFBIG so we can remove an incomplete document.
+    signal(SIGXFSZ, SIG_IGN);
     const unsigned char *bytes = data;
     int error = 0;
     while (size) {
@@ -547,6 +549,8 @@ static int replace_status(const struct document_handle *handle, const struct tas
         close(fd);
         goto cleanup;
     }
+    // A file-size limit must also go through temporary-file cleanup.
+    signal(SIGXFSZ, SIG_IGN);
     int failed = document_write_status(handle->file, out, task);
     if (fflush(out) || fchmod(fd, before.st_mode & 0777))
         failed = 1;
