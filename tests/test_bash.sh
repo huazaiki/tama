@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
-command -v bash >/dev/null || exit 0
+bash_path=$(command -v bash) || { echo 'bash not found'; exit 77; }
+if [ "${TEST_STRICT:-0}" = 1 ] && [ "$(uname -s)" = Darwin ]; then
+    bash_path=/bin/bash
+fi
 export PATH="${1%/*}:$PATH" SCRIPT="$PWD/completions/tama.bash"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -24,7 +27,7 @@ cp -R ../tasks ../before
         printf 'tama %s 20261219-12\t\001echo \n' "$verb"
     done
     echo exit
-} | INPUTRC=/dev/null TERM=dumb PS1='> ' bash --noprofile --norc -i >actual 2>screen
+} | INPUTRC=/dev/null TERM=dumb PS1='> ' "$bash_path" --noprofile --norc -i >actual 2>screen
 for id in 20261219-110001 20261219-120002; do
     grep -F "$id" screen | grep -F "$title" >/dev/null
 done
@@ -43,7 +46,7 @@ for dir in empty "$tmp"; do
     (
         cd "$dir"
         printf 'source "$SCRIPT"\ntama show 2\t\001echo \nexit\n' |
-            INPUTRC=/dev/null TERM=dumb PS1='> ' bash --noprofile --norc -i >actual 2>screen
+            INPUTRC=/dev/null TERM=dumb PS1='> ' "$bash_path" --noprofile --norc -i >actual 2>screen
         echo 'tama show 2' | diff -u - actual
         if grep -F outer screen; then exit 1; fi
     )

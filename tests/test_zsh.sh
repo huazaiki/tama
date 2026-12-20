@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-command -v zsh >/dev/null || exit 0
+command -v zsh >/dev/null || { echo 'zsh not found'; exit 77; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export FPATH="$PWD/completions:$(zsh -fc 'print -r -- "$FPATH"')"
