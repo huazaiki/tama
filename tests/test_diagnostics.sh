@@ -36,4 +36,11 @@ done
 printf '# Broken\n\n- PRIORITY: -1\n' > "$file"
 expected=':3: invalid PRIORITY'
 reject
-echo "PASS: document diagnostics"
+# A manual edit can recover the invalid task without changing its HUID.
+printf '# Repaired\n\n- PRIORITY: 2\n- STATUS: OPEN\n- TAGS:' >fixed
+TAMA_EDITOR='cp fixed' "$tama" edit "$id"
+"$tama" show "$id" >shown
+cmp fixed shown
+"$tama" ls --ids >ids
+printf '%s\n' 20261219-112740 "$id" | cmp - ids
+echo "PASS: document diagnostics and manual repair"
