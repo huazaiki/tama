@@ -97,7 +97,11 @@ root if present. tama never stages or commits files. Include `tasks/` in
 version control if you want to share the tasks.
 
 The `show`, `edit`, `close` and `open` commands accept a full HUID, a task directory
-or its `TASK.md` file in the current store. Paths can be relative or absolute.
+or its `TASK.md` file in the current store. Paths can be relative or absolute,
+but every component and the target must be real files or directories. Symbolic
+links, including system aliases such as `/tmp` on macOS, are refused. For an
+absolute reference to a project under such an alias, use the physical path
+reported by `pwd -P`.
 
 ```sh
 tama show 20261218-154230
