@@ -1,5 +1,7 @@
 请始终使用中文回复。
 
+开发前请阅读[开发约定](docs/technical.md#开发约定)，按[现行产品规格](docs/specification.md#v100-正式发布规格)核对兼容要求与发布验收条件。
+
 ## Agent skills
 
 ### Issue tracker
