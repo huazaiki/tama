@@ -27,20 +27,36 @@ if make dist-check DIST_ARCHIVE="$archive" >"$tmp/log" 2>&1; then
 fi
 grep -F 'SHA-256 mismatch' "$tmp/log"
 cmp "$1.sha256" "$archive.sha256"
-# A valid checksum must not let prebuilt artifacts bypass a clean build.
-cp "$1" "$archive"
-(
-    cd "$tmp"
-    file=${archive##*/}
-    root=${file%.tar.gz}
-    tar -xzf "$file"
-    mkdir "$root/build"
-    COPYFILE_DISABLE=1 tar -czf "$file" "$root"
-    archive_checksum "$file" > "$file.sha256"
-)
-if make dist-check DIST_ARCHIVE="$archive" >"$tmp/log" 2>&1; then
-    echo "accepted an archive containing build/" >&2
-    exit 1
-fi
-grep -F 'unexpected build/' "$tmp/log"
+# Reject a bad source tree even with a matching checksum.
+file=${archive##*/}
+root=${file%.tar.gz}
+reject_tree() {
+    (
+        cd "$tmp"
+        COPYFILE_DISABLE=1 tar -czf "$file" "$root"
+        archive_checksum "$file" > "$file.sha256"
+    )
+    if make dist-check DIST_ARCHIVE="$archive" >"$tmp/log" 2>&1; then
+        echo "accepted an archive with $1" >&2
+        exit 1
+    fi
+    grep -F "$1" "$tmp/log" || { cat "$tmp/log" >&2; exit 1; }
+}
+tar -xzf "$1" -C "$tmp"
+tree=$tmp/$root
+mkdir "$tree/build"
+reject_tree 'unexpected build/'
+rmdir "$tree/build"
+mv "$tree/CHANGELOG.zh-CN.md" "$tmp/saved"
+reject_tree 'CHANGELOG.zh-CN.md'
+mv "$tmp/saved" "$tree/CHANGELOG.zh-CN.md"
+cp "$tree/README.md" "$tmp/original"
+echo '[More help](missing.md)' >>"$tree/README.md"
+reject_tree 'missing.md'
+cp "$tmp/original" "$tree/README.md"
+echo '[More help](README.zh-CN.md#missing-section)' >>"$tree/README.md"
+reject_tree 'missing-section'
+cp "$tmp/original" "$tree/README.md"
+mkdir "$tree/tasks"
+reject_tree 'unexpected tasks/'
 make dist-check DIST_ARCHIVE="$1"

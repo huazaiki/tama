@@ -70,9 +70,15 @@ tama ls --all -t bug --tag auth
 
 运行 `tama --help` 查看命令列表。用 `tama new --help` 或 `tama new -h` 查看子命令参数。
 
-配置方法见 [Bash](completions/bash.md)、[Zsh](completions/zsh.md) 和
-[Fish](completions/fish.md) 补全说明。补全功能可在 `show`、`edit`、`open`
-或 `close` 后补全任务 ID，候选项中也包括已关闭的任务。
+在源码根目录根据当前 Shell 执行以下命令，为本次会话启用补全。
+
+- [Bash](completions/bash.md) — 运行 `source completions/tama.bash`。
+- [Zsh](completions/zsh.md) — 运行 `fpath=("$PWD/completions" $fpath)`，
+  再依次运行 `autoload -Uz compinit` 和 `compinit -D`。
+- [Fish](completions/fish.md) — 运行 `source completions/tama.fish`。
+
+回到项目目录，输入 `tama show `（保留末尾的空格），按 Tab 补全任务 ID。
+`edit`、`open` 和 `close` 也支持补全，候选项中包括已关闭的任务。
 
 ## 编辑任务
 
@@ -159,7 +165,19 @@ tama --version
 运行已安装的 `tama uninstall`，检查程序显示的绝对路径后输入 `y`。无人值守
 卸载可使用 `tama uninstall --yes`。这两种方式都会验证安装。从构建目录运行或
 手动复制的可执行文件无法卸载其他安装副本。任务库、附件、Shell 配置及无关
-文件都会保留。
+文件都会保留。卸载后回到项目目录，用 `cat "$task"` 和 `ls "$(dirname "$task")"`
+检查保留的文档和附件。
+
+## v1.x 兼容承诺
+
+[变更日志](CHANGELOG.zh-CN.md) | [v1.0.0 发布说明](docs/releases/v1.0.0.zh-CN.md)
+
+v1.x 的新旧客户端可以双向共用任务库。任务路径 `tasks/<HUID>/TASK.md`、
+UTC 格式的 `YYYYMMDD-HHMMSS` 标识与核心属性语义保持稳定。更新状态会保留
+未知属性、换行符和附件。可验证的 v1.x 安装支持在相同前缀下升级或降级到其他 v1.x 版本。
+
+公开命令、选项、筛选、排序、退出码及脚本输出保持兼容，包括重定向列表和
+补全协议。请忽略新增的 JSON 字段。终端布局和诊断措辞可能调整。
 
 ## 许可证
 
