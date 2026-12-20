@@ -79,9 +79,16 @@ spaces and punctuation literally. Missing or empty text returns exit code 2.
 Run `tama --help` to list commands. Use `tama new --help` or `tama new -h`
 to see options for a specific command.
 
-For setup instructions, see [Bash](completions/bash.md),
-[Zsh](completions/zsh.md) or [Fish](completions/fish.md). Complete a task
-ID after `show`, `edit`, `open` or `close`. Candidates include closed tasks.
+From the source root, enable completion for the current session in your shell.
+
+- [Bash](completions/bash.md) — run `source completions/tama.bash`.
+- [Zsh](completions/zsh.md) — run `fpath=("$PWD/completions" $fpath)`,
+  then `autoload -Uz compinit` and `compinit -D`.
+- [Fish](completions/fish.md) — run `source completions/tama.fish`.
+
+Back in your project, type `tama show ` with a trailing space and press Tab.
+You can also complete a task ID after `edit`, `open` or `close`. Candidates
+include closed tasks.
 
 ## Edit a task
 
@@ -177,6 +184,22 @@ Run the installed `tama uninstall`, review the absolute paths and type `y`.
 Use `tama uninstall --yes` for unattended removal. Both forms verify the
 installation. A build or copied binary cannot uninstall another copy.
 Task stores, attachments, shell configuration and unrelated files are kept.
+Back in your project, use `cat "$task"` and `ls "$(dirname "$task")"` to
+inspect the saved document and its attachments after removal.
+
+## Compatibility in v1.x
+
+[Changelog](CHANGELOG.md) | [v1.0.0 release notes](docs/releases/v1.0.0.md)
+
+All v1.x clients can share a task store in both directions. The path
+`tasks/<HUID>/TASK.md`, UTC `YYYYMMDD-HHMMSS` IDs and core properties stay
+stable. Status changes preserve unknown properties, line endings and
+attachments. You can upgrade or downgrade a verified v1.x installation
+within v1.x using the same prefix.
+
+Public commands, options, filters, sort order, exit codes and script outputs
+remain compatible, including redirected lists and completion. Ignore new JSON
+fields. Terminal layout and diagnostic wording may change.
 
 ## License
 

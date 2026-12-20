@@ -50,9 +50,37 @@ before changing compilers.
 
 Run `make dist` to create `build/tama-1.0.0.tar.gz` and its adjacent
 `.sha256` file. Run `make dist-check` to verify the existing archive
-without rebuilding it. The check verifies the checksum, rejects a bundled
-`build/` directory and runs both test suites in a temporary directory.
+without rebuilding it. The check verifies the checksum,
+release materials and links, rejects bundled `tasks/` or `build/` directories,
+checks versions and runs both suites in a temporary directory.
 
 To check a trusted copy elsewhere, keep the checksum file beside it and run
 `make dist-check DIST_ARCHIVE=/path/to/tama-1.0.0.tar.gz`. The check runs
 code from the archive.
+
+## Verifying v1.0.0 for release
+
+Run as an ordinary user. For a local rehearsal, `make check TEST_STRICT=1`
+treats required skips as failures. Each suite reports PASS, FAIL and SKIP
+counts. Install Bash and Zsh on both platforms and Fish on Linux. Fish is
+optional on macOS. See the [release notes](docs/releases/v1.0.0.md) for
+the compiler and architecture matrix.
+
+Package a clean, reviewed commit once. Record its full commit ID and the
+archive SHA-256. Keep the archive and checksum together outside the build
+directory and use those same files on both platforms. The release plan
+calls for the following command on each platform.
+
+```sh
+make release-check DIST_ARCHIVE=/path/to/tama-1.0.0.tar.gz
+```
+
+Use only trusted archives. This check verifies the environment, versions,
+checksum, contents and document links before accepting the build, analysis
+and both test suites from a temporary extraction. Record results in a
+separate `verification.md`. Also check upgrades from each supported v0.x
+version on both systems and walk through both user guides and an independent
+agent workflow. Any failure or required skip blocks release. If the candidate
+changes, repeat acceptance with a new archive. After acceptance, fast-forward
+`main` to the verified commit, create the annotated tag `v1.0.0` locally and
+retain the original archive, checksum and report together.
