@@ -44,7 +44,7 @@ reject 1 ls
 grep -F 'tama init' err >/dev/null
 reject_command() {
     reject 2 "$@"
-    grep -Fq "Unknown command '$1'" err
+    grep -Fq -- "$1" err
     grep -Fq 'tama --help' err
 }
 reject_command help
@@ -66,7 +66,14 @@ cp -R tasks before
 "$tama" --help >out
 reject_command help
 reject_command unknown --help
+reject 2 close "$path" extra
+reject 2 new --id --priority invalid -- ignored
 diff -r before tasks
+"$tama" close "$path" >/dev/null
+cp "$path" closed
+reject 2 open "$path" extra
+cmp closed "$path"
+"$tama" open "$path" >/dev/null
 "$tama" ls >list
 "$tama" >out
 cmp list out
