@@ -68,8 +68,11 @@ the compiler and architecture matrix.
 
 Package a clean, reviewed commit once. Record its full commit ID and the
 archive SHA-256. Keep the archive and checksum together outside the build
-directory and use those same files on both platforms. The release plan
-calls for the following command on each platform.
+directory and use those same files on both platforms. On macOS arm64, use
+Apple Clang (`clang`) and the system Bash. On Linux arm64, put GCC 14
+(`gcc`) on PATH. Both hosts need GNU Make, Python 3, `script`, `tar` and
+either `sha256sum` or `shasum`. Run this on each host from the matching
+source tree.
 
 ```sh
 make release-check DIST_ARCHIVE=/path/to/tama-1.0.0.tar.gz
@@ -77,10 +80,16 @@ make release-check DIST_ARCHIVE=/path/to/tama-1.0.0.tar.gz
 
 Use only trusted archives. This check verifies the environment, versions,
 checksum, contents and document links before accepting the build, analysis
-and both test suites from a temporary extraction. Record results in a
-separate `verification.md`. Also check upgrades from each supported v0.x
-version on both systems and walk through both user guides and an independent
-agent workflow. Any failure or required skip blocks release. If the candidate
+and both test suites from a temporary extraction. Compiler warnings and
+static analysis findings fail the check. It also tests rejection of bad
+copies and compares the original archive and checksum with the verified
+inputs. Save the log and SHA-256 in a separate `verification.md`.
+
+Use `sh tests/release-check.sh /path/to/tama-1.0.0.tar.gz` to exercise
+the entry point and failure reporting when changing release tooling.
+
+Check upgrades from each supported v0.x version on both systems and walk
+through both user guides and an independent agent workflow. Any failure or required skip blocks release. If the candidate
 changes, repeat acceptance with a new archive. After acceptance, fast-forward
 `main` to the verified commit, create the annotated tag `v1.0.0` locally and
 retain the original archive, checksum and report together.

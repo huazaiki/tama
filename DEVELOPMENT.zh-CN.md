@@ -63,14 +63,23 @@ Bash 和 Zsh，Linux 还需要 Fish，macOS 可跳过 Fish。编译器及架构�
 [发布说明](docs/releases/v1.0.0.zh-CN.md)。
 
 从已审查的干净提交打包一次，记录完整提交号和归档 SHA-256。在构建目录外
-一起保存归档和校验文件。两个平台使用同一份文件，计划分别运行以下命令。
+一起保存归档和校验文件。macOS arm64 使用 Apple Clang（`clang`）和系统 Bash，
+Linux arm64 请将 GCC 14（`gcc`）加入 PATH。两个平台都需要 GNU Make、Python 3、
+`script`、`tar` 以及 `sha256sum` 或 `shasum`。两个平台使用同一份文件，在对应的
+源码目录下分别运行以下命令。
 
 ```sh
 make release-check DIST_ARCHIVE=/path/to/tama-1.0.0.tar.gz
 ```
 
 只使用可信归档。该检查会核对环境、版本、校验和、包内文件及文档链接，并在
-临时解压目录中验收构建、静态分析和两套测试。将结果另存为 `verification.md`。
+临时解压目录中验收构建、静态分析和两套测试。编译警告和静态分析告警都会使
+检查失败。检查还会验证异常副本被拒绝，并将原归档和校验文件与已验证的输入
+逐字节比对。将日志与 SHA-256 另存于 `verification.md`。
+
+修改发布工具时，可运行 `sh tests/release-check.sh /path/to/tama-1.0.0.tar.gz`
+验证该入口及失败报告。
+
 此外还需在两个平台分别验证所有受支持的 v0.x 版本升级路径，按两份使用指南
 操作并安排独立 Agent 验收。任何失败或必测项跳过都阻止发布。候选内容变更后
 须重新打包并重新验收。全部通过后，将 `main` 快进到已验证的提交，在本地创建

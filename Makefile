@@ -74,7 +74,10 @@ dist: build/tama
 	sh tools/dist.sh
 
 DIST_ARCHIVE ?= build/tama-$(shell awk -F'"' '/define TAMA_VERSION / {print $$2}' src/install.h).tar.gz
-.PHONY: dist-check
-dist-check: export DIST_ARCHIVE := $(DIST_ARCHIVE)
+.PHONY: dist-check release-check
+dist-check release-check: export DIST_ARCHIVE := $(DIST_ARCHIVE)
 dist-check:
 	sh tools/dist-check.sh
+
+release-check:
+	sh tools/release-check.sh

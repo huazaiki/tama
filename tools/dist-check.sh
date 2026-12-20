@@ -22,17 +22,31 @@ cp "$DIST_ARCHIVE.sha256" "$tmp/$archive.sha256"
         exit 1
     }
 
-    tar -xzf "$archive"
+    echo "PASS [archive] SHA-256 $(cat actual)"
+    python3 "$tools/check-docs.py" "$version" "$archive"
+    echo "PASS [archive] contents and offline links"
     unset PREFIX MAKEFLAGS MAKEOVERRIDES MFLAGS
     export HOME="$PWD/home"
     mkdir "$HOME"
     cd "${archive%.tar.gz}"
-    python3 "$tools/check-docs.py" "$version"
-    # Both suites exercise installation, upgrade and safe removal in temporary prefixes.
-    test -f tests/test_install.sh
-    test -f tests/test_uninstall.sh
     make install PREFIX="$HOME/prefix"
     sh "$tools/version-check.sh" "$version" "$HOME/prefix"
-    make test
-    make test-debug
+    echo "PASS [archive] version $version"
+    if [ "${1:-}" = release ]; then
+        make check TEST_STRICT=1
+    else
+        make test
+        make test-debug
+    fi
 )
+if [ "${1:-}" = release ]; then
+    sh tests/dist-check.sh "$tmp/$archive" --negative-only >"$tmp/negative" || {
+        cat "$tmp/negative" >&2
+        exit 1
+    }
+    sed 's/^/Rejected as expected: /' "$tmp/negative"
+    echo "PASS [release] rejected invalid copies"
+    cmp "$DIST_ARCHIVE" "$tmp/$archive"
+    cmp "$DIST_ARCHIVE.sha256" "$tmp/actual"
+    echo "PASS [release] archive unchanged"
+fi

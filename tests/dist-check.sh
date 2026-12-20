@@ -45,7 +45,9 @@ reject_tree() {
 tar -xzf "$1" -C "$tmp"
 tree=$tmp/$root
 mkdir "$tree/build"
+echo stale >"$tree/build/tama"
 reject_tree 'unexpected build/'
+rm "$tree/build/tama"
 rmdir "$tree/build"
 mv "$tree/CHANGELOG.zh-CN.md" "$tmp/saved"
 reject_tree 'CHANGELOG.zh-CN.md'
@@ -59,4 +61,6 @@ reject_tree 'missing-section'
 cp "$tmp/original" "$tree/README.md"
 mkdir "$tree/tasks"
 reject_tree 'unexpected tasks/'
-make dist-check DIST_ARCHIVE="$1"
+if [ "${2:-}" != --negative-only ]; then
+    make dist-check DIST_ARCHIVE="$1"
+fi
