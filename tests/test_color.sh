@@ -67,7 +67,7 @@ diff -u flat actual
 "$tama" ls -a >out
 diff -u flat out
 terminal_bytes '"$tama" ls --json 1219 -a'
-python3 - <<'PYTHON'
+python3 -E - <<'PYTHON'
 import json
 with open("actual", encoding="utf-8") as stream:
     rows = json.load(stream)

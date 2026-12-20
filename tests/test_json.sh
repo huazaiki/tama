@@ -7,7 +7,7 @@ mkdir -p "$tmp/tasks/20261218-154230" "$tmp/sub"
 cd "$tmp/sub"
 printf '# 修复 "A"\\B\t\001😀\n\n- STATUS: OPEN\n- PRIORITY: 00123456789012345678901234567890\n- TAGS: 中文,a"b x\\y\n' >../tasks/20261218-154230/TASK.md
 check_ids() {
-    python3 - "$@" <<'PYTHON'
+    python3 -E - "$@" <<'PYTHON'
 import json, sys
 with open("out", encoding="utf-8") as stream:
     rows = json.load(stream)
@@ -17,7 +17,7 @@ PYTHON
 }
 "$tama" ls --json >out 2>err
 test ! -s err
-python3 - <<'PYTHON'
+python3 -E - <<'PYTHON'
 import json
 with open("out", encoding="utf-8") as stream:
     [row] = json.load(stream)
@@ -45,7 +45,7 @@ done
 mkdir ../tasks/20261218-154231
 printf '# Bad \377\n\n- STATUS: CLOSED\n- PRIORITY: 2\n- TAGS:\n' >../tasks/20261218-154231/TASK.md
 "$tama" ls -a --json >out
-python3 -c '
+python3 -E -c '
 import json
 rows = json.load(open("out", encoding="utf-8"))
 assert [r["status"] for r in rows] == ["CLOSED", "OPEN"]

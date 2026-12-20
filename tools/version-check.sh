@@ -9,12 +9,24 @@ mismatch() {
 }
 
 for guide in DEVELOPMENT.md DEVELOPMENT.zh-CN.md; do
-    awk -F '[`[:space:]]+' -v archive="tama-$version.tar.gz" '
+    awk -F '[`[:space:]]+' -v tag="v$version" -v archive="tama-$version.tar.gz" '
+        /^## Verifying .* for release$/ || /^## .* 发布验收$/ {
+            heading = 1
+            if (($2 == "Verifying" ? $3 : $2) != tag) bad = 1
+        }
         {
             for (i = 1; i <= NF; i++) {
                 if ($i ~ /^build\/tama-/) {
                     build = 1
                     if ($i != "build/" archive) bad = 1
+                }
+                if ($i == "附注标签" || ($i == "tag" && $(i-1) == "annotated")) {
+                    label = 1
+                    if ($(i+1) != tag) bad = 1
+                }
+                if ($i == "tests/release-check.sh") {
+                    test_path = 1
+                    if ($(i+1) != "/path/to/" archive) bad = 1
                 }
                 if ($i ~ /^DIST_ARCHIVE=\/path\/to\/tama-/) {
                     example = 1
@@ -22,7 +34,7 @@ for guide in DEVELOPMENT.md DEVELOPMENT.zh-CN.md; do
                 }
             }
         }
-        END { exit bad || !build || !example }
+        END { exit bad || !build || !example || !heading || !label || !test_path }
     ' "$guide" || mismatch "$guide"
 done
 

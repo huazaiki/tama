@@ -24,7 +24,14 @@ for guide in DEVELOPMENT.md DEVELOPMENT.zh-CN.md; do
     reject "$guide"
     sed 's|/path/to/tama-1.0.0|/path/to/tama-0.3.0|' "$tmp/original" >"$guide"
     reject "$guide"
+    sed '/^## /s/v1\.0\.0/v0.3.0/' "$tmp/original" >"$guide"
+    reject "$guide"
+    sed 's/`v1\.0\.0`/`v0.3.0`/' "$tmp/original" >"$guide"
+    reject "$guide"
+    sed 's|sh tests/release-check.sh /path/to/tama-1.0.0|sh tests/release-check.sh /path/to/tama-0.3.0|' "$tmp/original" >"$guide"
+    reject "$guide"
     cp "$tmp/original" "$guide"
+    echo 'Upgrade from `v0.3.0`.' >>"$guide"
     printf '
 `make dist-check DIST_ARCHIVE=/path/to/tama-1.0.0.tar.gz CC=cc`
 ' >>"$guide"

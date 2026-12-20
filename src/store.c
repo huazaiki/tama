@@ -143,6 +143,13 @@ static int find_store(size_t *depth)
 
 static int reserve_id(int store, char *id, size_t size)
 {
+    // Check before mkdirat: rollback needs a verified directory descriptor.
+    mode_t mask = umask(0777);
+    umask(mask);
+    if (mask & S_IRWXU) {
+        print_error("Cannot create a usable task directory with this umask.");
+        return 1;
+    }
     for (int attempt = 0; attempt <= 3; ++attempt) {
         time_t now = time(NULL);
         struct tm utc;
