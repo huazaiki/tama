@@ -14,6 +14,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cp "$DIST_ARCHIVE" "$tmp/$archive"
 cp "$DIST_ARCHIVE.sha256" "$tmp/$archive.sha256"
+chmod u+w "$tmp/$archive" "$tmp/$archive.sha256"
 (
     cd "$tmp"
     archive_checksum "$archive" > actual

@@ -7,6 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 archive="$tmp/${1##*/}"
 cp "$1" "$archive"
 cp "$1.sha256" "$archive.sha256"
+chmod u+w "$archive" "$archive.sha256"
 # A matching checksum does not prove this is the intended release.
 wrong=tama-0.3.0.tar.gz
 cp "$1" "$tmp/$wrong"

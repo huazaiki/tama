@@ -50,6 +50,18 @@ fi
 
 cp "$1" "$tmp/before"
 cp "$1.sha256" "$tmp/checksum"
+# Release artifacts are stored read-only. Their temporary copies must be
+# writable so negative checks can mutate copies without touching the input.
+mkdir "$tmp/read-only"
+cp "$1" "$tmp/read-only/$file"
+cp "$1.sha256" "$tmp/read-only/$file.sha256"
+chmod 444 "$tmp/read-only/$file" "$tmp/read-only/$file.sha256"
+make release-check DIST_ARCHIVE="$tmp/read-only/$file" >"$tmp/read-only.log" 2>&1 ||
+    { cat "$tmp/read-only.log" >&2; exit 1; }
+grep -Fx "SUMMARY [release] PASS" "$tmp/read-only.log"
+cmp "$1" "$tmp/read-only/$file"
+cmp "$1.sha256" "$tmp/read-only/$file.sha256"
+
 make release-check DIST_ARCHIVE="$1" >"$tmp/log" 2>&1 || { cat "$tmp/log" >&2; exit 1; }
 cat "$tmp/log"
 grep -Fx "PASS [release] rejected invalid copies" "$tmp/log"
