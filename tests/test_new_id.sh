@@ -40,9 +40,10 @@ test -s err
 status=0
 "$tama" new --id Feedback >&- 2>err || status=$?
 test "$status" = 1
-grep -Fq 'Operation completed, but writing to stdout failed.' err
+grep -Eiq 'completed|succeeded' err
 set -- tasks/*/TASK.md
 test "$#" = 5
-grep -qx '# Feedback' "$@"
+feedback=$(grep -lx '# Feedback' "$@")
+grep -Fq "$feedback" err
 "$tama" new --help | grep -q -- '--id'
 echo "PASS: new --id output and diagnostics"

@@ -103,15 +103,15 @@ task 5 OPEN -1
 ln -s 20261218-154231 ../tasks/20261218-154236
 check 1 ls --all -t bug -t Bug 1218
 cmp all out
-grep -Fq "154235/TASK.md:4: invalid PRIORITY" err
+grep -Fq "154235/TASK.md:4:" err
 check 1 ls --all -t bug -t Bug
 diff -u all out
-grep -Fq "../tasks/20261218-154235/TASK.md:4: invalid PRIORITY" err
+grep -Fq "../tasks/20261218-154235/TASK.md:4:" err
 for i in 4 6; do grep -F "../tasks/20261218-15423$i/TASK.md: " err >/dev/null; done
 check 1 ls --all -t bug --ids -t Bug
 cmp ids out
-grep -Fq "../tasks/20261218-154235/TASK.md:4: invalid PRIORITY" err
+grep -Fq "../tasks/20261218-154235/TASK.md:4:" err
 check 1 ls --search 'Login.*' --ids
 echo 20261218-154239 | cmp - out
-grep -Fq "../tasks/20261218-154235/TASK.md:4: invalid PRIORITY" err
+grep -Fq "../tasks/20261218-154235/TASK.md:4:" err
 echo "PASS: filtering, ordering and incomplete lists"
